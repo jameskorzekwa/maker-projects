@@ -153,6 +153,7 @@ over USB.
 | Date | Change |
 | --- | --- |
 | 2026-11-07 | Initial firmware for the living-room fireplace, flashed over USB and adopted in HA ("Allow actions" enabled). |
+| 2026-12-01 | Turn-to-open fix: the 2026-11-20 settle window slid forward with every click, so a steady turn (or turns with short pauses) was swallowed and never changed the value. Now only the opening click (plus clicks within a fixed 150 ms of it) is ignored; every later click changes the set point/flame. |
 | 2026-11-20 | Turning on Sleep/Main only opens Set Point: the opening burst of clicks (until a 0.5 s pause, `turn_settle_ms`) changes nothing, so the current value is seen first. |
 | 2026-11-20 | Sleep screen shows the set point line (same text and place as on Main) under the room temperature; Dial charging bolt moved below it. |
 | 2026-11-10 | Light-sleep fix: the wake pins were left level-triggered after each slice, so a button held > 300 ms after a wake stormed ESPHome's GPIO ISR and tripped the interrupt watchdog (found from the on-device crash record). Hold is now a 3 s countdown ("Turning ON in 3…") that toggles at 0; releasing earlier aborts and is not a tap. Display Off disabled on the Dial. State machines documented in `behavior.md`. |
