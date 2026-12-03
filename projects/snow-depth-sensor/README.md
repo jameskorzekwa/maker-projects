@@ -33,8 +33,12 @@ verified; the HA Builder build and OTA completed, and the new running build
 reported fresh distance/voltage and **30 minutes**, reason
 **`local accumulation hold`**. Existing ground snow triggers this initial
 cautious hold; it does not prove active accumulation. All four adaptive
-helpers are now live with selected-sleep-plus-15-minute freshness; the first
-scheduled 30-minute wake remains pending. See the
+helpers are now live with selected-sleep-plus-15-minute freshness. The automatic
+wake at **20:58:04.102 UTC** verified the same build, fresh **32.0866127 in**
+distance and **3.424 V**, retained 30-minute local hold, and maintenance off.
+The displayed **4.0 in** uses the **uncalibrated default 36-inch baseline**:
+James measured **6.5 in directly under the sensor**. Calibration is a separate
+follow-up in worktree `snow-calibration-20261203`. See the
 [adaptive sleep record](docs/adaptive-sleep-2026-12.md) for persistence,
 freshness, the six-hour blind window, and outstanding live verification.
 
@@ -56,8 +60,8 @@ freshness, the six-hour blind window, and outstanding live verification.
 | Battery telemetry | Board VBAT header → 100k/100k divider → GPIO33 ADC. Deployed firmware preserves the percentage entity but reports unknown pending pack-specific calibration; the HA percentage helper correctly shows unavailable. Fresh voltage verified at 3.406 V. |
 | Charge telemetry | CHRG → GPIO19 (charging binary sensor); DONE → GPIO22 feeding a per-wake **latch** ("Charge Complete" = DONE asserted at any point in the wake window — defeats the load-sag sampling problem) |
 | Solar panel | NEWCONNY YXC-001, two 5 V/8 W panels; wired directly to the solar terminals (MPPT DIP at the 5 V setting) |
-| Firmware | Adaptive sleep deployed 2026-12-03 20:28 UTC; new running build, fresh measurements, and initial 30-minute local hold verified. First scheduled wake verification pending; PR #55 has both CI jobs passing but remains unmerged. No measured battery-life gain yet. |
-| Calibration | Bare-ground baseline pending final outdoor mount |
+| Firmware | Adaptive sleep deployed 2026-12-03 20:28 UTC; same build, fresh measurements, and retained 30-minute local hold verified at the automatic 20:58 UTC wake. PR #55 remains unmerged. No measured battery-life gain yet. |
+| Calibration | Default 36-inch baseline is uncalibrated: display 4.0 in versus owner's 6.5 in directly under sensor on December 3. Separate calibration follow-up in progress. |
 
 ## System Overview
 
