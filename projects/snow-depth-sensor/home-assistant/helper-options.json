@@ -1,0 +1,42 @@
+{
+  "01KC06WNTDJPEMJH7KHSZT12RT": {
+    "state": "{% set value = states('sensor.snow_depth_sensor_a02yyuw_distance') %}\n{{ [0, ((36 - (value | float)) * 2) | round(0) / 2] | max if is_number(value) else none }}",
+    "unit_of_measurement": "in",
+    "device_class": "distance",
+    "state_class": "measurement",
+    "device_id": "c0a5346232e98b8a2866e35e4b81602a",
+    "additional_options": {
+      "availability": "{% set source = states['sensor.snow_depth_sensor_a02yyuw_distance'] %}\n{% if source is defined and source is not none and is_number(source.state) and source.last_reported is defined %}\n{% set reported = as_timestamp(source.last_reported, none) %}\n{{ reported is not none and 0 <= as_timestamp(now()) - reported <= 1500 }}\n{% else %}{{ false }}{% endif %}"
+    }
+  },
+  "01KXEXAYHBG7SQYJ99GPGYM1XD": {
+    "state": "{% set value = states('sensor.snow_depth_sensor_a02yyuw_distance') %}\n{{ value | float if is_number(value) else none }}",
+    "unit_of_measurement": "in",
+    "device_class": "distance",
+    "state_class": "measurement",
+    "device_id": "c0a5346232e98b8a2866e35e4b81602a",
+    "additional_options": {
+      "availability": "{% set source = states['sensor.snow_depth_sensor_a02yyuw_distance'] %}\n{% if source is defined and source is not none and is_number(source.state) and source.last_reported is defined %}\n{% set reported = as_timestamp(source.last_reported, none) %}\n{{ reported is not none and 0 <= as_timestamp(now()) - reported <= 1500 }}\n{% else %}{{ false }}{% endif %}"
+    }
+  },
+  "01KXEXC28KPJQ6J4BV6MAV7190": {
+    "state": "{% set value = states('sensor.front_yard_snow_depth_sensor_snow_sensor_battery_voltage') %}\n{{ value | float if is_number(value) else none }}",
+    "unit_of_measurement": "V",
+    "device_class": "voltage",
+    "state_class": "measurement",
+    "device_id": "c0a5346232e98b8a2866e35e4b81602a",
+    "additional_options": {
+      "availability": "{% set source = states['sensor.front_yard_snow_depth_sensor_snow_sensor_battery_voltage'] %}\n{% if source is defined and source is not none and is_number(source.state) and source.last_reported is defined %}\n{% set reported = as_timestamp(source.last_reported, none) %}\n{{ reported is not none and 0 <= as_timestamp(now()) - reported <= 1500 }}\n{% else %}{{ false }}{% endif %}"
+    }
+  },
+  "01KXEXC2R9D8Q8JBMM3Z7S335S": {
+    "state": "{% set value = states('sensor.front_yard_snow_depth_sensor_snow_sensor_battery') %}\n{{ value | float if is_number(value) else none }}",
+    "unit_of_measurement": "%",
+    "device_class": "battery",
+    "state_class": "measurement",
+    "device_id": "c0a5346232e98b8a2866e35e4b81602a",
+    "additional_options": {
+      "availability": "{% set source = states['sensor.front_yard_snow_depth_sensor_snow_sensor_battery'] %}\n{% if source is defined and source is not none and is_number(source.state) and source.last_reported is defined %}\n{% set reported = as_timestamp(source.last_reported, none) %}\n{{ reported is not none and 0 <= as_timestamp(now()) - reported <= 1500 }}\n{% else %}{{ false }}{% endif %}"
+    }
+  }
+}

@@ -8,11 +8,20 @@ up with consumption, and confirmed replacing the original cell with **two
 3,100 mAh cold-tolerant batteries**. Exact model, topology, charge-temperature
 limits, and usable capacity remain unverified.
 
+**Recovery, 2026-12-03:** James repaired a disconnected main-board power wire.
+After outdoor placement/power-cycling, HA received a fresh **32.2047-inch
+distance**, calculated **4.0 inches of snow** using the existing 36-inch
+baseline, **3.412 V**, and charging on. This is measurement recovery, not a
+new baseline calibration. The stale-value helper bug was also corrected:
+missing or expired input now shows unavailable rather than indefinitely
+holding zero snow or 99% battery. See the
+[December recovery record](docs/recovery-2026-12.md).
+
 **Deployed with owner approval, 2026-11-19 21:48 UTC:** measurement-driven
 sleep retaining the 15-minute sleep interval. OTA and the running build identity
 were verified; the original live configuration used 60-second wakes. Fresh
-battery voltage reaches HA, but the real distance entity is still unknown
-(also observed before deployment). Do not interpret a held template distance
+battery voltage reached HA, but the real distance entity was unknown at that
+time (also observed before deployment; recovered December 3). Do not interpret a held template distance
 as a fresh measurement. See
 [low-power investigation and validation](docs/low-power-2026-11.md).
 
