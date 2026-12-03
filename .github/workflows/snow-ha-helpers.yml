@@ -1,0 +1,28 @@
+name: Snow HA helpers
+
+on:
+  pull_request:
+    paths:
+      - "projects/snow-depth-sensor/home-assistant/**"
+      - ".github/workflows/snow-ha-helpers.yml"
+  push:
+    branches: [main]
+    paths:
+      - "projects/snow-depth-sensor/home-assistant/**"
+      - ".github/workflows/snow-ha-helpers.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  templates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Test exact helper templates
+        run: |
+          python3 -m venv "$RUNNER_TEMP/snow-helper-tests"
+          "$RUNNER_TEMP/snow-helper-tests/bin/pip" install Jinja2==3.1.6
+          "$RUNNER_TEMP/snow-helper-tests/bin/python" -m unittest discover \
+            -s projects/snow-depth-sensor/home-assistant -p 'test_*.py' -v
