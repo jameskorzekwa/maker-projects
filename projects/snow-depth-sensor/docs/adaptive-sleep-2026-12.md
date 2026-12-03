@@ -5,7 +5,7 @@
 The owner approved the policy below. Source validation passed **26 Python
 tests**, **two native C++ suites**, and independent review with no remaining
 blockers. A full local **ESPHome 2026.11.2** build passed; firmware size was
-**795,115 bytes**. These results establish candidate build/test readiness.
+**795,115 bytes**. These established build/test readiness before deployment.
 
 The HA forecast package is installed at
 `/config/packages/snow_sensor_schedule.yaml`. `ha core check` passed;
@@ -14,14 +14,35 @@ confirmed entity
 `sensor.front_yard_snow_depth_sensor_forecast_sleep_minutes`, state **360**,
 reason **`both_forecasts_clear`**, **12 future hourly slots per provider**,
 and `valid_until` approximately **35 minutes** ahead.
+The automatic 15-minute refresh was verified at **20:30:00 UTC**, still
+**360**, reason **`both_forecasts_clear`**.
 
-**Firmware upload is pending.** HA Builder compilation is running at this
-record's handoff; its completion and an upload are not established by the
-local build. Adaptive device behavior, its new diagnostic entity IDs, and
-installation of the adaptive helper options remain pending live verification.
+**Firmware deployed, 2026-12-03 20:28 UTC.** The real HA Builder build passed
+at **13:20:07 -0700**, producing a **795,107-byte** image. OTA completed at
+20:28 UTC. The native API connection at **20:28:46.956 UTC** confirmed the
+new running build; maintenance mode was off at **20:28:47.103 UTC**.
+Fresh measurements were **32.0078735 in** distance, **4.0 in** calculated
+snow, and **3.406 V**.
+
+At **20:28:48.533 UTC**, the device reported next sleep **30.0 minutes** and
+reason **`local accumulation hold`**. Existing ground snow triggers the
+initial cautious hold; this is not evidence of active accumulation. A clean
+disconnect followed at **20:28:49.519 UTC**, approximately **2.57 seconds
+connected**, not a measurement of the whole awake period. Observation of the
+first scheduled 30-minute wake is still pending.
+
+Both CI jobs passed on [PR #55](https://github.com/jameskorzekwa/maker-projects/pull/55);
+the PR remains unmerged. After correcting the diagnostic entity ID, all
+**26 Python tests** passed again. All **eight** updated helper templates
+rendered through the live HA template API and all **four** options flows
+were applied successfully, with confirmed readback update timestamps
+**20:30:19.998–20:30:20.014 UTC**. Live helpers showed
+**4.0 in** snow, **32.00787 in** distance, **3.406 V**, and battery percentage
+**unavailable**, correctly reflecting the uncalibrated percentage source.
+The selected-sleep-plus-15-minute freshness policy is now live.
 
 The prior recovery is separate: [maker-projects PR #54](https://github.com/jameskorzekwa/maker-projects/pull/54)
-was merged, with context recorded in
+was merged, with context recorded in merged
 [agent-config PR #297](https://github.com/jameskorzekwa/agent-config/pull/297).
 A subsequent normal wake confirmed fresh **32.0866 in** distance,
 **4.0 in** calculated snow, and **3.398 V**. This verifies measurement
@@ -113,7 +134,7 @@ adaptive-policy globals.
 
 ## Helper freshness and remaining live verification
 
-The candidate [helper options](../home-assistant/helper-options.json) use the
+The deployed [helper options](../home-assistant/helper-options.json) use the
 device's selected sleep diagnostic plus **15 minutes** as their freshness
 limit: 45/75/195/375 minutes. If the diagnostic is absent or not one of the
 four allowed values, the limit is **25 minutes**. Missing/nonnumeric sources,
@@ -121,16 +142,18 @@ future timestamps, and expired reports fail closed; there is no last-good
 cache. HA's scheduled template reevaluation can delay visible expiration
 until its next minute tick.
 
-The candidate references
-`sensor.snow_depth_sensor_snow_sensor_next_sleep_minutes`.
-**That new diagnostic's actual entity ID remains pending live verification**;
-the existing forecast entity ID above has already been confirmed. After
-upload, confirm the diagnostic registration and selected interval/reason,
-then reconcile and apply helper options against that real ID. The earlier
-fixed-25-minute recovery helper installation does not prove installation of
-these adaptive options.
+The live helper configuration references
+`sensor.front_yard_snow_depth_sensor_snow_sensor_next_sleep_minutes`.
+The diagnostic's actual entity ID is now confirmed, reporting **30.0**.
+The reason entity,
+`sensor.front_yard_snow_depth_sensor_snow_sensor_sleep_reason`,
+reported **`local accumulation hold`**. Both forecast and device diagnostic
+registration are verified. All four helper payloads now use this confirmed
+diagnostic ID and have been applied live, replacing the fixed-25-minute
+recovery helper options.
 
-Still unverified: completed HA Builder build, firmware upload/running build
-identity, fresh post-upload measurements and diagnostics, an observed
-adaptive sleep/wake cycle, and live helper expiration/recovery behavior.
+The remaining deployment observation is the first scheduled 30-minute wake
+completing an adaptive sleep/wake cycle. Live template rendering and helper
+application do not independently exercise scheduled minute-boundary
+expiration/recovery; that remains an integration-test limit.
 No measured battery-life improvement is claimed.

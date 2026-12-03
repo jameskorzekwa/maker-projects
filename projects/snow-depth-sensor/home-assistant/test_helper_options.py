@@ -135,7 +135,7 @@ class HelperOptionsTests(unittest.TestCase):
             )
 
     def test_adaptive_sleep_freshness(self):
-        schedule_id = "sensor.snow_depth_sensor_snow_sensor_next_sleep_minutes"
+        schedule_id = "sensor.front_yard_snow_depth_sensor_snow_sensor_next_sleep_minutes"
         for entry_id, source, *_ in CASES:
             template = OPTIONS[entry_id]["additional_options"]["availability"]
             for minutes in (30, 60, 180, 360):

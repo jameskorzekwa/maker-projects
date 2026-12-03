@@ -10,11 +10,18 @@ After `template.reload` and the `snow_sensor_refresh_forecast` event,
 `sensor.front_yard_snow_depth_sensor_forecast_sleep_minutes` was verified at
 **360**, reason **`both_forecasts_clear`**, with 12 future hourly slots per
 provider and `valid_until` approximately 35 minutes ahead.
+The automatic 15-minute refresh was also verified at **20:30:00 UTC**,
+still **360**, reason **`both_forecasts_clear`**.
 
 This is HA advice, not proof that the device selected six hours: existing snow
 caps clear-weather sleep at three hours after the local hold expires.
-The adaptive firmware is **not uploaded**; HA Builder compilation is in
-progress. See the [adaptive sleep record](../docs/adaptive-sleep-2026-12.md).
+The adaptive firmware was uploaded **2026-12-03 20:28 UTC** after a successful
+HA Builder build (795,107-byte image). Its new running build and fresh
+measurements were verified, with selected sleep **30.0 minutes**, reason
+**`local accumulation hold`**. Existing ground snow explains this initial
+cautious hold; active accumulation is not established. The first scheduled
+30-minute wake is still being observed. See the
+[adaptive sleep record](../docs/adaptive-sleep-2026-12.md).
 
 ## UI template helper options
 
@@ -32,7 +39,7 @@ Every helper retains its device association, unit, device class, and
 `measurement` state class.
 
 Availability requires a finite numeric source and a valid `last_reported`.
-The candidate freshness limit is the device's selected sleep minutes plus
+The live freshness limit is the device's selected sleep minutes plus
 15 minutes, inclusive: 45, 75, 195, or 375 minutes for selections of 30, 60,
 180, or 360. With missing/invalid diagnostics it falls back to **25 minutes**
 (1,500 seconds). It uses the device diagnostic, not forecast advice.
@@ -43,12 +50,15 @@ During normal sleep, the source's retained numeric reading remains usable
 only within that freshness window; an explicit unavailable/unknown state
 becomes unavailable immediately. No last-good-value cache is introduced.
 
-The candidate diagnostic entity ID is
-`sensor.snow_depth_sensor_snow_sensor_next_sleep_minutes`; its **actual live ID
-still needs verification after firmware upload**, including any HA-generated
-suffix. Confirm it before applying the updated helper options. Installation
-of the adaptive helper options is not yet verified; the earlier recovery
-helpers used a fixed 25-minute limit.
+The verified live diagnostic entity ID is
+`sensor.front_yard_snow_depth_sensor_snow_sensor_next_sleep_minutes`,
+with value **30.0** after firmware upload. All eight updated state/availability
+templates rendered through the actual HA template API, and all four helper
+options flows were applied successfully, with confirmed readback update
+timestamps **20:30:19.998–20:30:20.014 UTC on 2026-12-03**.
+Live helper states were **4.0 in** snow, **32.00787 in** distance,
+**3.406 V**, and battery percentage **unavailable**, as expected.
+This replaces the earlier recovery helpers' fixed 25-minute limit.
 
 `now()` makes HA reevaluate freshness on its time-template schedule (normally
 each minute). The predicate rejects ages over the selected limit at evaluation time;
@@ -64,8 +74,8 @@ python3 -m unittest discover -s projects/snow-depth-sensor/home-assistant -p 'te
 ```
 
 Tests load and render the **exact JSON templates** and the forecast package's
-Jinja policy with HA mocks. All **26 Python tests** passed for the adaptive
-candidate. They cover forecast validation, adaptive freshness,
+Jinja policy with HA mocks. All **26 Python tests** passed again after the
+verified diagnostic ID correction. They cover forecast validation, adaptive freshness,
 finite/nonnumeric input, missing entities/timestamps,
 freshness boundaries, unchanged sleeping sources, clock-only expiration, and
 snow-depth math. These are local regression checks, not HA integration tests.

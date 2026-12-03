@@ -25,12 +25,16 @@ time (also observed before deployment; recovered December 3). Do not interpret a
 as a fresh measurement. See
 [low-power investigation and validation](docs/low-power-2026-11.md).
 
-**Adaptive sleep candidate, 2026-12-03:** owner-approved intervals are six
+**Adaptive sleep deployed, 2026-12-03 20:28 UTC:** owner-approved intervals are six
 hours only with both forecasts clear and no measured snow, three hours for
 fallback/stable snow, one hour for forecast risk, and 30 minutes for local
 accumulation or fresh current snow. The HA forecast package is installed and
-verified; the firmware has passed a full local build but **has not been
-uploaded**. HA Builder compilation is in progress. See the
+verified; the HA Builder build and OTA completed, and the new running build
+reported fresh distance/voltage and **30 minutes**, reason
+**`local accumulation hold`**. Existing ground snow triggers this initial
+cautious hold; it does not prove active accumulation. All four adaptive
+helpers are now live with selected-sleep-plus-15-minute freshness; the first
+scheduled 30-minute wake remains pending. See the
 [adaptive sleep record](docs/adaptive-sleep-2026-12.md) for persistence,
 freshness, the six-hour blind window, and outstanding live verification.
 
@@ -49,10 +53,10 @@ freshness, the six-hour blind window, and outstanding live verification.
 | Sensor power | Pololu #2810 load switch on GPIO26; sensor fully off during deep sleep |
 | Power manager | CN3791/CN5305 MPPT solar manager board: always-on 3.3 V to the ATOM, 5 V rail for the sensor (rewire documented 2026-07-23) |
 | Battery | Two 3,100 mAh cold-tolerant batteries, owner-confirmed 2026-11-19. Model and wiring not yet verified; 6,200 mAh nominal only if parallel. Original UltraFire cell retired. |
-| Battery telemetry | Board VBAT header → 100k/100k divider → GPIO33 ADC. Live percentage uses the retired cell's curve and is unreliable; candidate firmware preserves the percentage entity but reports unknown pending pack-specific calibration. |
+| Battery telemetry | Board VBAT header → 100k/100k divider → GPIO33 ADC. Deployed firmware preserves the percentage entity but reports unknown pending pack-specific calibration; the HA percentage helper correctly shows unavailable. Fresh voltage verified at 3.406 V. |
 | Charge telemetry | CHRG → GPIO19 (charging binary sensor); DONE → GPIO22 feeding a per-wake **latch** ("Charge Complete" = DONE asserted at any point in the wake window — defeats the load-sag sampling problem) |
 | Solar panel | NEWCONNY YXC-001, two 5 V/8 W panels; wired directly to the solar terminals (MPPT DIP at the 5 V setting) |
-| Firmware | Measurement-driven wake deployed 2026-11-19 21:48 UTC from PR #50 head `ddd25d9`; running build identity and fresh voltage verified. Automatic cycle verification recorded in the investigation. No measured battery-life gain yet. |
+| Firmware | Adaptive sleep deployed 2026-12-03 20:28 UTC; new running build, fresh measurements, and initial 30-minute local hold verified. First scheduled wake verification pending; PR #55 has both CI jobs passing but remains unmerged. No measured battery-life gain yet. |
 | Calibration | Bare-ground baseline pending final outdoor mount |
 
 ## System Overview
@@ -107,13 +111,13 @@ GPIO19/22/33 are reclaimed ATOM Echo audio pins — safe in this build because t
 
 ## ESPHome Configuration
 
-The current candidate configuration is
+The deployed adaptive configuration is
 [`esphome/snow-depth-sensor-mb7389-production.yaml`](esphome/snow-depth-sensor-mb7389-production.yaml).
-It requires the accompanying `wake_policy.h` and `sleep_policy.h`. Its adaptive
-sleep changes are not yet uploaded; the last verified deployed firmware remains
-the November measurement-driven build. See the
+It requires the accompanying `wake_policy.h` and `sleep_policy.h`. The adaptive
+build was uploaded December 3, with its running identity and initial sleep
+decision verified. See the
 [November deployment record](docs/low-power-2026-11.md) and
-[December candidate record](docs/adaptive-sleep-2026-12.md).
+[December deployment record](docs/adaptive-sleep-2026-12.md).
 `secrets.example.yaml` contains
 placeholders for isolated builds, not credentials or a deployable artifact.
 OTA requires the "Snow Sensor OTA Mode" switch during a wake window; preserve
@@ -125,7 +129,7 @@ a recovery route before attempting shorter-window firmware.
 snow_depth_inches = max(0, (bare_ground_mm - current_distance_mm) / 25.4)
 ```
 
-Use the stable sensor reading over bare ground as the baseline, not a tape measurement. Reject 5000 mm ("no target") and values at or below 300 mm (min-range clamp); the firmware already does both. Home Assistant template sensors use retained numeric readings only within their freshness window; missing or expired inputs become unavailable. The adaptive candidate uses unrounded filtered distance for its cumulative 0.5-inch accumulation threshold, not the rounded HA snow-depth helper.
+Use the stable sensor reading over bare ground as the baseline, not a tape measurement. Reject 5000 mm ("no target") and values at or below 300 mm (min-range clamp); the firmware already does both. Home Assistant template sensors use retained numeric readings only within their freshness window; missing or expired inputs become unavailable. The deployed adaptive policy uses unrounded filtered distance for its cumulative 0.5-inch accumulation threshold, not the rounded HA snow-depth helper.
 
 Mounting math: maximum measurable snow ≈ mounting height − 11.8 in (the sensor's 300 mm minimum range). 40–48 in above bare ground is the sweet spot; keep walls, posts, and 90° corners out of the ~11° beam. Full constraints in the [sensor guide](docs/mb7389-sensor-guide.md).
 
