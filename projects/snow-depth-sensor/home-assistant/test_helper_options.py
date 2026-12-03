@@ -13,8 +13,9 @@ from jinja2 import Environment, StrictUndefined
 OPTIONS = json.loads(Path(__file__).with_name("helper-options.json").read_text())
 NOW = datetime(2026, 12, 3, 12, tzinfo=timezone.utc)
 DISTANCE = "sensor.snow_depth_sensor_a02yyuw_distance"
+SNOW_DEPTH = "sensor.front_yard_snow_depth_sensor_snow_sensor_calibrated_snow_depth"
 CASES = (
-    ("01KC06WNTDJPEMJH7KHSZT12RT", DISTANCE, "in", "distance"),
+    ("01KC06WNTDJPEMJH7KHSZT12RT", SNOW_DEPTH, "in", "distance"),
     ("01KXEXAYHBG7SQYJ99GPGYM1XD", DISTANCE, "in", "distance"),
     (
         "01KXEXC28KPJQ6J4BV6MAV7190",
@@ -169,18 +170,18 @@ class HelperOptionsTests(unittest.TestCase):
                 with self.subTest(entry_id=entry_id, obj=obj):
                     self.assertEqual(render(template, {source: obj}), "False")
 
-    def test_snow_baseline_half_inches_and_zero_floor(self):
+    def test_snow_uses_coherent_node_measurement(self):
         template = OPTIONS[CASES[0][0]]["state"]
-        for distance, expected in (
-            ("36", 0), ("37.0079", 0), ("35.9", 0), ("35.74", 0.5),
-            ("35.5", 0.5), ("35.26", 0.5), ("35.24", 1),
-            ("34.6", 1.5), ("0", 36),
-            # Jinja's default common rounding uses ties to even.
-            ("35.75", 0), ("35.25", 1),
-        ):
-            with self.subTest(distance=distance):
-                entities = {DISTANCE: SimpleNamespace(state=distance)}
-                self.assertEqual(float(render(template, entities)), expected)
+        for depth in ("0", "0.5", "1", "6.5", "120"):
+            with self.subTest(depth=depth):
+                entities = {
+                    SNOW_DEPTH: SimpleNamespace(state=depth),
+                    DISTANCE: SimpleNamespace(state="37"),
+                    "sensor.front_yard_snow_depth_sensor_snow_sensor_ground_baseline":
+                        SimpleNamespace(state="99"),
+                }
+                self.assertEqual(float(render(template, entities)), float(depth))
+        self.assertEqual(render(template, {DISTANCE: SimpleNamespace(state="30")}), "None")
 
     def test_pass_through_numeric_measurements(self):
         for entry_id, source, *_ in CASES[1:]:

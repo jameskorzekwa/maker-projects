@@ -20,7 +20,6 @@ struct SleepDecision {
 // unrounded filtered inches, never the rounded HA snow-depth helper.
 class SleepPolicy {
  public:
-  static constexpr float BASELINE_INCHES = 36.0f;
   static constexpr float CHANGE_INCHES = 0.5f;
   static constexpr uint8_t HOLD_CYCLES = 4;
 
@@ -33,7 +32,7 @@ class SleepPolicy {
     // At most one normal filtered sample per wake, including during OTA.
     if (sample_received_ || !valid_distance(inches)) return memory;
     sample_received_ = true;
-    snow_present_ = BASELINE_INCHES - inches >= CHANGE_INCHES;
+    snow_present_ = baseline_inches_ - inches >= CHANGE_INCHES;
     const bool first = !valid_distance(memory.reference_inches);
     if (memory.hold_cycles > HOLD_CYCLES) memory.hold_cycles = HOLD_CYCLES;
     if (first) {
@@ -52,6 +51,14 @@ class SleepPolicy {
     }
     holding_ = memory.hold_cycles > 0;
     return memory;
+  }
+
+  void baseline(float inches) { baseline_inches_ = inches; }
+  SleepMemory rebase(float inches) {
+    sample_received_ = true;
+    snow_present_ = baseline_inches_ - inches >= CHANGE_INCHES;
+    holding_ = false;
+    return {inches, 0};
   }
 
   void forecast_minutes(float minutes) {
@@ -87,6 +94,7 @@ class SleepPolicy {
   }
 
  private:
+  float baseline_inches_{36.0f};
   bool sample_received_{false};
   bool snow_present_{false};
   bool holding_{false};

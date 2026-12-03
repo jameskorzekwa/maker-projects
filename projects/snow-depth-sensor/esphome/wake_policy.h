@@ -17,11 +17,18 @@ class WakePolicy {
     *this = WakePolicy{};
     started_ = true;
     started_at_ = now;
+    sensor_started_at_ = now;
   }
   bool accept_distance(uint32_t now, int mm) const {
     return started_ && !distance_ready_ &&
-           elapsed(now, started_at_) >= SETTLE_MS && mm > 300 && mm < 5000;
+           elapsed(now, sensor_started_at_) >= SETTLE_MS && mm > 300 && mm < 5000;
   }
+  void calibration_begin(uint32_t now) {
+    calibration_ = true;
+    distance_ready_ = false;
+    sensor_started_at_ = now;
+  }
+  void calibration_end() { calibration_ = false; }
   void distance_published(uint32_t now) {
     distance_ready_ = true;
     last_telemetry_at_ = now;
@@ -46,7 +53,8 @@ class WakePolicy {
     if (!started_ || maintenance || uploading_) return false;
     if (recovery_ && elapsed(now, recovery_at_) < CONNECTED_GRACE_MS) return false;
     // The hard deadline wins over connected grace on a late connection.
-    if (elapsed(now, started_at_) >= MAX_WAKE_MS) return true;
+    if (elapsed(now, started_at_) >= (calibration_ ? 45000U : MAX_WAKE_MS)) return true;
+    if (calibration_) return false;
     if (connected_ && elapsed(now, connected_at_) < CONNECTED_GRACE_MS) return false;
     return connected_ && distance_ready_ && battery_ready_ &&
            elapsed(now, last_telemetry_at_) >= TELEMETRY_GRACE_MS;
@@ -55,12 +63,14 @@ class WakePolicy {
  private:
   static uint32_t elapsed(uint32_t now, uint32_t then) { return now - then; }
   bool started_{false};
+  bool calibration_{false};
   bool distance_ready_{false};
   bool battery_ready_{false};
   bool connected_{false};
   bool uploading_{false};
   bool recovery_{false};
   uint32_t started_at_{0};
+  uint32_t sensor_started_at_{0};
   uint32_t connected_at_{0};
   uint32_t last_telemetry_at_{0};
   uint32_t recovery_at_{0};

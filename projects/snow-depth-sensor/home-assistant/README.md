@@ -1,5 +1,13 @@
 # Snow sensor Home Assistant configuration
 
+## Calibration package (pending deployment)
+
+[`calibration.yaml`](calibration.yaml) adds persistent, atomic calibration
+requests; [CALIBRATION.md](CALIBRATION.md) describes expiry and confirmed
+dashboard controls. The Snow Depth helper options now consume coherent
+on-node calibrated depth. Verify the new entity after flashing before applying
+these options; the deployment observations below describe the earlier helper.
+
 ## Forecast package and deployment status
 
 [`package.yaml`](package.yaml) supplies forecast advice independently of the
@@ -32,9 +40,10 @@ object with the corresponding existing helper's options flow; preserve other
 existing entry metadata. Availability belongs under
 `additional_options.availability` (HA 2026.12).
 
-The distance source already reports **inches**. Snow depth keeps the existing
-36-inch baseline, nearest 0.5-inch rounding (Jinja common/ties-to-even), and
-zero floor. Pass-through helpers preserve their source's numeric measurement.
+The distance source already reports **inches**. Snow depth now passes through
+the node's calibrated half-inch-rounded, zero-floored measurement rather than
+recomputing it against a fixed baseline in HA. Pass-through helpers preserve
+their source's numeric measurement.
 Every helper retains its device association, unit, device class, and
 `measurement` state class.
 
@@ -78,7 +87,9 @@ Jinja policy with HA mocks. All **26 Python tests** passed again after the
 verified diagnostic ID correction. They cover forecast validation, adaptive freshness,
 finite/nonnumeric input, missing entities/timestamps,
 freshness boundaries, unchanged sleeping sources, clock-only expiration, and
-snow-depth math. These are local regression checks, not HA integration tests.
+snow-depth source coherence. Calibration tests additionally cover atomic
+payloads, monotonic IDs, snapshots, expiry and matching results. These are local
+regression checks, not HA integration tests.
 For the earlier recovery repair, all eight state/availability templates rendered successfully through the live
 HA template API, and all four options flows completed on **2026-12-03
 19:59:44 UTC**. Live results were snow **4.0 in**, distance **32.2047 in**,
