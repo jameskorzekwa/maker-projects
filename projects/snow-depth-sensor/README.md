@@ -36,9 +36,16 @@ cautious hold; it does not prove active accumulation. All four adaptive
 helpers are now live with selected-sleep-plus-15-minute freshness. The automatic
 wake at **20:58:04.102 UTC** verified the same build, fresh **32.0866127 in**
 distance and **3.424 V**, retained 30-minute local hold, and maintenance off.
-The displayed **4.0 in** uses the **uncalibrated default 36-inch baseline**:
-James measured **6.5 in directly under the sensor**. Calibration is a separate
-follow-up in worktree `snow-calibration-20261203`. See the
+That wake's **4.0-in** display used the **uncalibrated default 36-inch baseline**:
+James measured **6.5 in directly under the sensor**. Adaptive PR #55 is merged
+(head `88d2afa`, merge `7388387`). Calibration firmware was uploaded at
+**21:27–21:28 UTC**; fresh capture applied the measured **6.5-inch** reference
+at **21:28:19.212 UTC**, with baseline **38.5866165 inches**. The main HA Snow
+Depth helper confirmed **6.5 inches** at **21:28:45.254 UTC**. Identical-image
+reupload/reboot retained the calibration with a fresh measurement; maintenance
+is off and the sensor returned to sleep for **180 minutes**, reason
+**`stable existing snow`**. This is reboot evidence, not a power-cut test or
+an observed three-hour automatic wake. See the [calibration checkpoint](docs/calibration-2026-12.md) and the
 [adaptive sleep record](docs/adaptive-sleep-2026-12.md) for persistence,
 freshness, the six-hour blind window, and outstanding live verification.
 
@@ -47,6 +54,7 @@ freshness, the six-hour blind window, and outstanding live verification.
 - **[Solar Power Board Guide](docs/solar-power-board-guide.md)** — CN3791/CN5305 MPPT board setup, complete power wiring, rewire procedure, and burn-in acceptance test
 - **[MB7389 Sensor Guide](docs/mb7389-sensor-guide.md)** — sensor wiring, serial divider, capacitors, ESPHome configuration, mounting constraints, and calibration
 - **[Adaptive Sleep Record](docs/adaptive-sleep-2026-12.md)** — forecast/local-snow policy, validation, and deployment status
+- **[Calibration Record](docs/calibration-2026-12.md)** — applied fresh calibration, reboot evidence, installed Weather controls, and verification limits
 
 ## Current Status
 
@@ -60,8 +68,8 @@ freshness, the six-hour blind window, and outstanding live verification.
 | Battery telemetry | Board VBAT header → 100k/100k divider → GPIO33 ADC. Deployed firmware preserves the percentage entity but reports unknown pending pack-specific calibration; the HA percentage helper correctly shows unavailable. Fresh voltage verified at 3.406 V. |
 | Charge telemetry | CHRG → GPIO19 (charging binary sensor); DONE → GPIO22 feeding a per-wake **latch** ("Charge Complete" = DONE asserted at any point in the wake window — defeats the load-sag sampling problem) |
 | Solar panel | NEWCONNY YXC-001, two 5 V/8 W panels; wired directly to the solar terminals (MPPT DIP at the 5 V setting) |
-| Firmware | Adaptive sleep deployed 2026-12-03 20:28 UTC; same build, fresh measurements, and retained 30-minute local hold verified at the automatic 20:58 UTC wake. PR #55 remains unmerged. No measured battery-life gain yet. |
-| Calibration | Default 36-inch baseline is uncalibrated: display 4.0 in versus owner's 6.5 in directly under sensor on December 3. Separate calibration follow-up in progress. |
+| Firmware | Adaptive PR #55 merged (`7388387`). Calibration OTA succeeded 21:27–21:28 UTC; fixed local and HA builds passed, review approved. Calibration PR #56 published but unmerged; CI verification pending. No measured battery-life gain yet. |
+| Calibration | Calibrated from fresh five-frame capture at 21:28:19.212 UTC: baseline 38.5866165 in, derived/main snow 6.5 in, replacing the historical uncalibrated 4.0-in display. Reupload/reboot retained calibration with fresh distance; maintenance off, 180-minute stable-snow sleep selected. Weather → Snow Sensor controls installed with confirmations. Matching the supplied reference is not independent accuracy validation. |
 
 ## System Overview
 
@@ -115,9 +123,10 @@ GPIO19/22/33 are reclaimed ATOM Echo audio pins — safe in this build because t
 
 ## ESPHome Configuration
 
-The deployed adaptive configuration is
+The source configuration is
 [`esphome/snow-depth-sensor-mb7389-production.yaml`](esphome/snow-depth-sensor-mb7389-production.yaml).
-It requires the accompanying `wake_policy.h` and `sleep_policy.h`. The adaptive
+It now requires `wake_policy.h`, `sleep_policy.h`, and `calibration_policy.h`.
+The calibration update was uploaded December 3 at 21:27–21:28 UTC. The adaptive
 build was uploaded December 3, with its running identity and initial sleep
 decision verified. See the
 [November deployment record](docs/low-power-2026-11.md) and
@@ -134,6 +143,14 @@ snow_depth_inches = max(0, (bare_ground_mm - current_distance_mm) / 25.4)
 ```
 
 Use the stable sensor reading over bare ground as the baseline, not a tape measurement. Reject 5000 mm ("no target") and values at or below 300 mm (min-range clamp); the firmware already does both. Home Assistant template sensors use retained numeric readings only within their freshness window; missing or expired inputs become unavailable. The deployed adaptive policy uses unrounded filtered distance for its cumulative 0.5-inch accumulation threshold, not the rounded HA snow-depth helper.
+
+With snow present, calibration instead uses a freshly measured
+depth directly beneath the sensor: `baseline = fresh distance + known depth`.
+The 6.5-inch commissioning used a new five-frame capture after request
+acceptance, producing 38.5866165 inches rather than a static 38.5-inch offset
+inferred from an old 32-inch reading. Its baseline also feeds local sleep decisions;
+successful calibration explicitly rebases the accumulation reference without
+creating a false accumulation hold. See [CALIBRATION.md](home-assistant/CALIBRATION.md).
 
 Mounting math: maximum measurable snow ≈ mounting height − 11.8 in (the sensor's 300 mm minimum range). 40–48 in above bare ground is the sweet spot; keep walls, posts, and 90° corners out of the ~11° beam. Full constraints in the [sensor guide](docs/mb7389-sensor-guide.md).
 

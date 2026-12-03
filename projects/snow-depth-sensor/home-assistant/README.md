@@ -1,12 +1,35 @@
 # Snow sensor Home Assistant configuration
 
-## Calibration package (pending deployment)
+## Calibration package (installed, applied, and retained across reboot)
 
 [`calibration.yaml`](calibration.yaml) adds persistent, atomic calibration
 requests; [CALIBRATION.md](CALIBRATION.md) describes expiry and confirmed
 dashboard controls. The Snow Depth helper options now consume coherent
-on-node calibrated depth. Verify the new entity after flashing before applying
-these options; the deployment observations below describe the earlier helper.
+on-node calibrated depth; the source entity was verified before switching.
+The adaptive deployment observations below describe the earlier helper.
+On December 3 the calibration package was installed, HA configuration checking
+passed, and `input_number`, `input_text`, `script`, and `template` reloads
+succeeded. Following successful OTA at **21:27–21:28 UTC**, request
+`1796333295239` applied at **21:28:19.212 UTC**, with baseline
+**38.5866165 in** and node-derived depth **6.5 in**. HA calibration status is
+`applied`; all three new entity IDs match the contract. Live template checks
+returned **6.5** and availability **True** before the helper options switch;
+the main Snow Depth helper confirmed **6.5 in at 21:28:45.254 UTC**.
+The two explicit-confirmation buttons in
+[`calibration-view.yaml`](calibration-view.yaml) are installed on
+**Weather → Snow Sensor**, appended by WebSocket save/readback with existing
+views unchanged. Pending is not applied, and a
+request can wait through sleep (known depth expires in one hour; bare ground
+in eight hours). Identical-image reupload succeeded; the new build reconnected
+at **21:29:21.925 UTC**. Fresh post-reboot distance **32.125984 in** and
+**3.412 V**, with retained baseline **38.5866165 in**, applied ID
+`1796333295239`, and derived/main depth **6.5 in**, support reboot persistence
+without recalibration. HA suppressed identical calibration states; their old
+`last_reported` timestamps are not new reports. Maintenance was turned off at
+**21:29:22.028 UTC**; **180 minutes / `stable existing snow`** was selected
+at **21:29:22.029**, followed by clean disconnect at **21:29:23.099**.
+This is not a power-cut test or an observed three-hour automatic wake.
+See the [calibration checkpoint](../docs/calibration-2026-12.md).
 
 ## Forecast package and deployment status
 
@@ -41,18 +64,19 @@ object with the corresponding existing helper's options flow; preserve other
 existing entry metadata. Availability belongs under
 `additional_options.availability` (HA 2026.12).
 
-The distance source already reports **inches**. The calibration candidate passes through
+The distance source already reports **inches**. The calibrated helper passes through
 the node's calibrated half-inch-rounded, zero-floored measurement rather than
 recomputing it against a fixed baseline in HA. Pass-through helpers preserve
 their source's numeric measurement.
 Every helper retains its device association, unit, device class, and
 `measurement` state class.
 
-The displayed **4.0 in** is a calculation, not verified physical snow depth:
+The earlier displayed **4.0 in** was a calculation, not verified physical snow depth:
 James measured **6.5 in directly under the sensor** on December 3.
-Calibration is being implemented separately in worktree
-`snow-calibration-20261203`; the adaptive deployment does not establish
-absolute depth accuracy.
+Known-depth calibration subsequently used fresh on-node capture after
+acceptance, not a hard-coded 38.5-inch baseline from cached distance.
+The resulting 6.5-inch display matches the supplied reference; it is not an
+independent accuracy measurement.
 
 Availability requires a finite numeric source and a valid `last_reported`.
 The live freshness limit is the device's selected sleep minutes plus
@@ -90,8 +114,8 @@ python3 -m unittest discover -s projects/snow-depth-sensor/home-assistant -p 'te
 ```
 
 Tests load and render the **exact JSON templates** and the forecast package's
-Jinja policy with HA mocks. All **26 Python tests** passed again after the
-verified diagnostic ID correction. They cover forecast validation, adaptive freshness,
+Jinja policy with HA mocks. The calibration checkpoint reports **34 Python
+tests and three native C++ suites passing**. They cover forecast validation, adaptive freshness,
 finite/nonnumeric input, missing entities/timestamps,
 freshness boundaries, unchanged sleeping sources, clock-only expiration, and
 snow-depth source coherence. Calibration tests additionally cover atomic
@@ -103,7 +127,12 @@ HA template API, and all four options flows completed on **2026-12-03
 voltage **3.412 V**, and battery percentage **unavailable** (the correct result
 for its unknown source, replacing a stale 99.3%).
 
-Independent review found no blocking defects. Local clock-advancement tests
+Independent review of the earlier helper repair found no blocking defects.
+Calibration review fixes for NVS persistence and request-relative timing are
+approved; all 34 Python tests and three native suites passed. The fixed local
+build passed at 807,995 bytes and the HA build at 807,987 bytes
+(ESPHome 2026.11.2, compile identity 14:08:49 -0700).
+Local clock-advancement tests
 and live template rendering do **not** independently exercise HA's scheduled
 minute-boundary expiration or recovery on an unchanged source report; those
 remain integration-test limits. No firmware was changed or flashed as part of
