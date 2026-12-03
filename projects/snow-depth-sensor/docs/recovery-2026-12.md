@@ -63,8 +63,14 @@ did not perform that firmware update.
 
 Maintenance mode was temporarily enabled to capture diagnosis, then its
 release was acknowledged at **19:59:04 UTC**, followed by a clean native API
-disconnect. A subsequent automatic wake is being observed to verify restored
-normal operation and the persisted maintenance-off state.
+disconnect. The subsequent observed automatic wake connected at
+**20:13:33.421 UTC** and supplied fresh **32.0866 inches**, calculated
+**4.0 inches of snow**, **3.398 V**, and charging on. HA confirmed maintenance
+**off** at 20:13:33.606. The native API disconnected cleanly at
+**20:13:38.734**, after **5.39 seconds connected**. This verifies restored
+ranging and a short connected window followed by sleep, not exact
+boot-to-sleep time or electrical consumption. The observer did not subscribe
+to device states, leaving HA to satisfy the normal state-subscriber gate.
 
 No current measurement, runtime-capacity test, or percentage battery-life
 improvement is claimed.
