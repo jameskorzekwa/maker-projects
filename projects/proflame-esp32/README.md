@@ -78,8 +78,8 @@ There is **no fallback** to the living room or remote. The older basement IFC
 does not expose remote-temperature register 0x1F; its remote readings remain
 diagnostics, not control inputs. The physical remote's thermostat is separate.
 
-Missing/invalid temperature, unknown units, no HA state subscriber, or **30
-minutes without a delivered temperature state** makes the ESP32 temperature
+Missing/invalid temperature, unknown units, no HA state subscriber, or the
+sensor being **unavailable/unknown in HA** makes the ESP32 temperature
 unavailable and invokes the existing thermostat fail-safe off path. Evaluation
 runs on incoming state/unit changes, API disconnect, and every 30 seconds.
 Cached data is invalidated when the HA subscription is lost. A logger-only
@@ -87,12 +87,19 @@ connection does not count as HA. Manual operation is unaffected.
 The thermostat selection is no longer restored after an ESP32 reboot:
 select Thermostat/Smart again explicitly after OTA or power loss.
 
-The timeout measures delivery, **not physical measurement age**. An unchanged
-sensor may stop sending HA state changes and conservatively time out; a new
-state delivery restores the input. Conversely HA can deliver a cached numeric
-state on reconnect, so this is not independent proof of a fresh measurement.
-No heartbeat is fabricated to keep stale values valid. Observe the new sensor's
-reporting cadence before changing this safeguard.
+**No delivery timeout (James, 2026-12-03).** The sensor (GL Technologies LWR02,
+Matter, AAA battery) reports only when its reading moves by about 0.3 °C: 15
+value changes in the week to 2026-12-03, often hours apart, temperature and
+humidity together. ESPHome receives a Home Assistant state only when it
+changes, so the original 30-minute delivery timeout kept the basement
+thermostat "stale" almost all the time. A reading now counts for as long as HA
+reports the sensor available: HA marks the Matter device unavailable when it
+drops off (about ten short dropouts in that week), which reaches the ESP32 as
+NAN and puts the flame out. A reading that is available but wrong is covered
+by **auto-off**: Thermostat/Smart turn the fireplace off (retried until
+verified off) after **8 hours** without a user change (starting or switching
+the mode, the target, or a flame height). Status: "Turned off: no changes for
+8 h". HA can still deliver a cached numeric state on reconnect.
 
 Starting Thermostat/Smart (or any other control) requests control from the IFC
 automatically when the remote last had it.

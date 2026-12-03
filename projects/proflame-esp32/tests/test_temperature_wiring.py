@@ -32,6 +32,34 @@ class TemperatureWiring(unittest.TestCase):
         self.assertIn("(!want && !have_temp)", block)
         self.assertIn("else id(apply_cmd).execute(-1, 0,", block)
 
+    def test_available_reading_has_no_delivery_timeout(self):
+        block = YAML.split("  - id: update_room_temp\n")[1].split(
+            "  - id: tstat_eval\n"
+        )[0]
+        self.assertNotIn("MAX_AGE", YAML)
+        self.assertNotIn("basement_temp_ms", YAML)
+        self.assertIn("connected, id(basement_temp_seen));", block)
+
+    def test_auto_off_wiring(self):
+        evaluate = YAML.split("  - id: tstat_eval\n")[1].split(
+            "  # Start the ESP32 thermostat"
+        )[0]
+        auto_off = evaluate.split("auto_off_due(millis(), id(tstat_activity_ms))")[1]
+        auto_off = auto_off.split("return;")[0]
+        self.assertIn("id(tstat_mode) = 0;", auto_off)
+        self.assertIn("id(request_off).execute();", auto_off)
+        # Checked right after the inactive early return, before anything that
+        # could return while the thermostat keeps running.
+        self.assertLess(
+            evaluate.index("auto_off_due("), evaluate.index("apply_cmd).is_running()")
+        )
+        start = YAML.split("  - id: start_tstat\n")[1].split("  - id: request_off")[0]
+        self.assertIn("id(tstat_activity_ms) = millis();", start)
+        target = YAML.split("    set_target_temperature_action:\n")[1].split("select:")[0]
+        self.assertIn("id(tstat_activity_ms) = millis();", target)
+        flame = YAML.split("    id: flame_height\n")[1].split("  - platform: template")[0]
+        self.assertIn("id(tstat_activity_ms) = millis();", flame)
+
     def test_reboot_does_not_restore_thermostat(self):
         self.assertIn(
             "{id: tstat_mode, type: int, restore_value: false, initial_value: '0'}",

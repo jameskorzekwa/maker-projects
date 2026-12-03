@@ -1,5 +1,15 @@
 # Verification record
 
+## Basement temperature freshness and auto-off (2026-12-03 UTC)
+
+Owner decision (James): count the basement presence reading while HA reports
+the sensor available, instead of 30 minutes after the last delivered change,
+and add an 8 h auto-off. Reason: the sensor reports only on ~0.3 °C changes
+(15 value changes in 7 days), so the basement thermostat reported "basement
+sensor stale" nearly all the time. ESPHome's `homeassistant` sensor publishes
+NAN for a non-numeric HA state such as `unavailable` (checked in the ESPHome
+source), so a Matter dropout still puts the flame out.
+
 ## Basement presence temperature (2026-11-22 UTC)
 
 Owner authorized configuration and deployment, not merge. Source PR #51.
