@@ -46,6 +46,18 @@ inline bool valid_record(const CalibrationRecord &r) {
          r.baseline - r.distance <= 120 &&
          r.checksum == record_checksum(r);
 }
+// The adapter operates only on this calibration blob, never on the global
+// ESPHome preference queue. Re-open/readback must bypass any pending cache.
+template<class Store>
+bool persist_calibration(Store &store, const CalibrationRecord &r) {
+  if (!valid_record(r) || !store.write(r) || !store.commit()) return false;
+  CalibrationRecord verified{};
+  return store.read(verified) && valid_record(verified) &&
+         verified.id == r.id && verified.version == r.version &&
+         verified.at == r.at && verified.baseline == r.baseline &&
+         verified.distance == r.distance && verified.checksum == r.checksum &&
+         verified.reserved == r.reserved;
+}
 inline bool decimal_id(const char *s, uint64_t &value) {
   value = 0;
   if (!s || !*s || std::strlen(s) > 20) return false;
@@ -155,20 +167,45 @@ inline std::string calibration_error(uint64_t id, const char *status, const char
 }  // namespace snow
 
 #ifndef SNOW_NATIVE_TEST
-#include "esphome/core/preferences.h"
+#include "nvs.h"
 #include "esphome/components/json/json_util.h"
 namespace snow {
-inline esphome::ESPPreferenceObject &calibration_preference() {
-  static auto pref = esphome::global_preferences->make_preference<CalibrationRecord>(0x534e4301, true);
-  return pref;
-}
+class CalibrationNvsStore {
+ public:
+  ~CalibrationNvsStore() { close(); }
+  bool write(const CalibrationRecord &r) {
+    close();
+    if (nvs_open("snow_cal", NVS_READWRITE, &handle_) != ESP_OK) return false;
+    opened_ = true;
+    return nvs_set_blob(handle_, "record_v1", &r, sizeof(r)) == ESP_OK;
+  }
+  bool commit() { return opened_ && nvs_commit(handle_) == ESP_OK; }
+  bool read(CalibrationRecord &r) {
+    // Close the writer and use a new read-only handle; no ESPPreferenceObject
+    // cache or unrelated queued preference write participates in this result.
+    close();
+    if (nvs_open("snow_cal", NVS_READONLY, &handle_) != ESP_OK) return false;
+    opened_ = true;
+    size_t length = sizeof(r);
+    return nvs_get_blob(handle_, "record_v1", &r, &length) == ESP_OK &&
+           length == sizeof(r);
+  }
+ private:
+  void close() {
+    if (opened_) nvs_close(handle_);
+    opened_ = false;
+  }
+  nvs_handle_t handle_{};
+  bool opened_{false};
+};
 inline void restore_calibration() {
+  CalibrationNvsStore store;
   CalibrationRecord stored{};
-  if (calibration_preference().load(&stored)) calibration().restore(stored);
+  if (store.read(stored)) calibration().restore(stored);
 }
 inline bool save_calibration(const CalibrationRecord &r) {
-  // ESP32 sync writes the single NVS blob and commits before returning true.
-  return calibration_preference().save(&r) && esphome::global_preferences->sync();
+  CalibrationNvsStore store;
+  return persist_calibration(store, r);
 }
 inline bool parse_calibration(const std::string &payload, CalibrationRequest &r) {
   if (payload.size() > 255) return false;

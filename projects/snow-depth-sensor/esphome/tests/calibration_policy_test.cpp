@@ -16,6 +16,29 @@ static float sample(CalibrationPolicy &p) {
   assert(p.frame(813, distance));
   return distance;
 }
+struct FakeNvs {
+  CalibrationRecord durable{}, pending{};
+  bool write_ok{true}, commit_ok{true}, read_ok{true}, corrupt_read{false};
+  bool unrelated_preference_ok{false};
+  int writes{0}, commits{0}, reads{0};
+  bool write(const CalibrationRecord &r) {
+    ++writes;
+    pending = r;
+    return write_ok;
+  }
+  bool commit() {
+    ++commits;
+    if (!commit_ok) return false;
+    durable = pending;
+    return true;
+  }
+  bool read(CalibrationRecord &r) {
+    ++reads;
+    r = durable;
+    if (corrupt_read) ++r.at;
+    return read_ok;
+  }
+};
 int main() {
   uint64_t id;
   assert(decimal_id("18446744073709551615", id) && id == UINT64_MAX);
@@ -77,6 +100,37 @@ int main() {
   CalibrationPolicy failed_reboot;
   assert(failed_reboot.restore(durable));
   assert(!failed_reboot.accept(request(2), true, NOW, 0));
+  // Calibration succeeds independently of other ESPHome preference writes.
+  FakeNvs nvs;
+  assert(!nvs.unrelated_preference_ok);
+  assert(persist_calibration(nvs, durable));
+  assert(nvs.writes == 1 && nvs.commits == 1 && nvs.reads == 1);
+  CalibrationPolicy nvs_reboot;
+  assert(nvs_reboot.restore(nvs.durable));
+  assert(nvs_reboot.record().id == durable.id);
+  auto newer = durable;
+  ++newer.id;
+  newer.checksum = record_checksum(newer);
+  nvs.commit_ok = false;
+  assert(!persist_calibration(nvs, newer));
+  assert(nvs.durable.id == durable.id);
+  CalibrationPolicy commit_failed_reboot;
+  assert(commit_failed_reboot.restore(nvs.durable));
+  assert(commit_failed_reboot.record().id == durable.id);
+  nvs.commit_ok = true;
+  nvs.read_ok = false;
+  assert(!persist_calibration(nvs, newer));
+  // Committed but unverifiable is not acked. Reboot restores durable truth.
+  CalibrationPolicy verify_failed_reboot;
+  assert(verify_failed_reboot.restore(nvs.durable));
+  assert(verify_failed_reboot.record().id == newer.id);
+  nvs.read_ok = true;
+  nvs.corrupt_read = true;
+  assert(!persist_calibration(nvs, newer));
+  nvs.corrupt_read = false;
+  nvs.write_ok = false;
+  const int commits_before = nvs.commits;
+  assert(!persist_calibration(nvs, newer) && nvs.commits == commits_before);
   for (int corruption = 0; corruption < 5; ++corruption) {
     auto bad = durable;
     if (corruption == 0) bad.baseline += 1; // Torn/mismatched contents.
@@ -111,9 +165,35 @@ int main() {
   wake.calibration_begin(29000);
   assert(!wake.accept_distance(31000, 813));
   assert(wake.accept_distance(32000, 813));
-  assert(!wake.should_sleep(44000, false));
-  assert(wake.should_sleep(45000, false));
+  assert(!wake.should_sleep(40999, false));
+  assert(wake.should_sleep(41000, false));
   assert(!wake.should_sleep(45000, true));
   wake.ota_begin();
   assert(!wake.should_sleep(45000, false));
+  WakePolicy late;
+  late.start(0);
+  assert(!late.should_sleep(600000, true));
+  late.calibration_begin(600000);
+  assert(!late.should_sleep(600001, false)); // Releasing hold cannot interrupt.
+  assert(!late.accept_distance(602999, 813));
+  assert(late.accept_distance(603000, 813));
+  assert(!late.should_sleep(611999, false));
+  assert(late.should_sleep(612000, false));
+  CalibrationPolicy late_calibration;
+  assert(!late_calibration.accept(request(), true, NOW, 600000));
+  assert(!late_calibration.timeout(true, NOW + 11, 611999));
+  assert(late_calibration.timeout(true, NOW + 12, 612000));
+  assert(!late_calibration.pending());
+  assert(late_calibration.accept(request(), true, NOW + 12, 612001));
+  WakePolicy late_success;
+  late_success.start(0);
+  late_success.calibration_begin(600000);
+  late_success.distance_published(604000);
+  late_success.calibration_end();
+  assert(late_success.should_sleep(604000, false));
+  WakePolicy rollover;
+  rollover.start(0xffff0000U);
+  rollover.calibration_begin(0xfffff000U);
+  assert(!rollover.should_sleep(0x00001edfU, false));
+  assert(rollover.should_sleep(0x00001ee0U, false));
 }

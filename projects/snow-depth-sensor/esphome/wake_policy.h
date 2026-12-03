@@ -52,9 +52,13 @@ class WakePolicy {
   bool should_sleep(uint32_t now, bool maintenance) const {
     if (!started_ || maintenance || uploading_) return false;
     if (recovery_ && elapsed(now, recovery_at_) < CONNECTED_GRACE_MS) return false;
-    // The hard deadline wins over connected grace on a late connection.
-    if (elapsed(now, started_at_) >= (calibration_ ? 45000U : MAX_WAKE_MS)) return true;
-    if (calibration_) return false;
+    // Calibration gets a bounded request-relative budget, including a request
+    // received after a long maintenance/OTA hold. The interval reports its
+    // explicit timeout before evaluating sleep. Normal startup requests arrive
+    // before the 30s normal deadline, so their bound remains below ~45s.
+    if (calibration_) return elapsed(now, sensor_started_at_) >= 12000U;
+    // The normal hard deadline wins over connected grace on a late connection.
+    if (elapsed(now, started_at_) >= MAX_WAKE_MS) return true;
     if (connected_ && elapsed(now, connected_at_) < CONNECTED_GRACE_MS) return false;
     return connected_ && distance_ready_ && battery_ready_ &&
            elapsed(now, last_telemetry_at_) >= TELEMETRY_GRACE_MS;

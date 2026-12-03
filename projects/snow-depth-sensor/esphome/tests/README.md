@@ -89,17 +89,22 @@ HA clock synchronization and text reception may occur in either order.
 
 An accepted request resets the median buffer, powers the sensor and waits a
 fresh three-second warm-up and five valid frames. The 300/5000 mm sensor clamp
-boundaries remain excluded. Sampling times out after 12 seconds; the hard wake
-deadline can extend to 45 seconds, with existing OTA/maintenance guards retained.
+boundaries remain excluded. Sampling times out 12 seconds after acceptance;
+normal startup remains bounded below approximately 45 seconds, with existing
+OTA/maintenance guards retained. Requests accepted during a long hold still get
+that bounded request-relative budget on release, with explicit timeout failure.
 Rejected requests do not extend wake time. One calibration attempt per boot
 prevents repeated requests extending awake time or resetting the scheduler.
 
 The baseline is fresh median distance plus supplied depth, bounded to the physical
 maximum 5000/25.4 inches. Baseline, successful request ID, distance, epoch, schema
-and checksum are stored as one ESPPreferenceObject NVS blob. Success is published
-only after save and synchronous flush report success. A flush error is reported
-as failure; if a write actually reached NVS despite an indeterminate flush error,
-the next boot recovers the complete record and republishes its applied result.
+and checksum are stored as one NVS blob in dedicated namespace `snow_cal`,
+key `record_v1`. Success requires `nvs_set_blob`, `nvs_commit`, and exact validated
+readback through a newly opened read-only handle. The ESPHome global preference
+queue is not used, so unrelated preference failures cannot invalidate calibration.
+Write, commit or readback errors report failure; if the record actually reached
+NVS despite an indeterminate error, the next boot recovers the complete record
+and republishes its applied result.
 No failed/rejected result overwrites the previous successful record.
 
 `Snow Sensor Calibration Result` republishes the persisted successful JSON on
@@ -110,5 +115,6 @@ distance with zero hold, retaining its same-boot sampling guard.
 
 Native calibration tests cover fresh-frame isolation, known snow/bare ground,
 expiry, IDs, replay/reboot, schema/checksum corruption, finite/range validation,
-failed persistence, timeout and scheduler rebase. Platform JSON parsing and NVS
+failed persistence, isolated NVS adapter commit/readback failures and reboot,
+late-maintenance timeout, timer rollover and scheduler rebase. Platform JSON parsing and NVS
 atomicity still require ESPHome build/device integration verification.
