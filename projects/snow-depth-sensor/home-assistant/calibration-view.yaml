@@ -1,0 +1,42 @@
+title: Snow Sensor
+path: snow-sensor
+icon: mdi:snowflake
+cards:
+  - type: entities
+    title: Snow sensor
+    entities:
+      - sensor.front_yard_snow_depth_sensor_snow_depth
+      - sensor.front_yard_snow_depth_sensor_a02yyuw_distance
+      - sensor.front_yard_snow_depth_sensor_snow_sensor_ground_baseline
+      - sensor.front_yard_snow_depth_sensor_snow_sensor_next_sleep_minutes
+      - sensor.front_yard_snow_depth_sensor_snow_sensor_sleep_reason
+      - sensor.snow_sensor_calibration_status
+  - type: markdown
+    content: |
+      **Calibrate bare ground only when no snow is beneath the sensor.**
+      Place and secure the sensor first. The request waits for a fresh reading
+      at the next wake; “pending” does not mean calibrated.
+
+      With snow present, measure its depth directly beneath the sensor and use
+      **Calibrate known depth** instead. That reference expires after one hour.
+      Bare-ground requests expire after eight hours; keep the target clear.
+  - type: button
+    name: Calibrate bare ground
+    icon: mdi:ground
+    tap_action:
+      action: perform-action
+      perform_action: script.snow_sensor_calibrate_bare_ground
+      confirmation:
+        text: Is the sensor secured in its final position with NO snow directly beneath it? Keep the ground clear until calibration completes.
+  - type: entities
+    title: Calibrate with measured snow
+    entities:
+      - input_number.snow_sensor_known_depth_inches
+  - type: button
+    name: Calibrate known depth
+    icon: mdi:ruler
+    tap_action:
+      action: perform-action
+      perform_action: script.snow_sensor_calibrate_known_depth
+      confirmation:
+        text: Use the entered depth measured directly beneath the sensor? It must remain accurate until the sensor takes its next fresh reading.

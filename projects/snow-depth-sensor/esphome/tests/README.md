@@ -16,8 +16,11 @@ g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
 git diff --check
 ```
 
-For ESPHome validation/builds, use ESPHome 2026.11.0 and copy the production
-YAML, `wake_policy.h`, `sleep_policy.h`, and `secrets.example.yaml` into an isolated build
+Run `calibration_policy_test.cpp` with the same native flags as well.
+
+For ESPHome validation/builds, use ESPHome 2026.11.2 and copy the production
+YAML, **all three headers** (`wake_policy.h`, `sleep_policy.h`,
+`calibration_policy.h`), and `secrets.example.yaml` into an isolated build
 directory, naming the example `secrets.yaml` there. Run:
 
 ```sh
@@ -49,8 +52,8 @@ spacing) plus the one-second diagnostic transmission grace; HA supplies a
 35-minute validity window. Missing/invalid forecast yields a 180-minute baseline.
 Forecast reception never extends the existing 30-second failed-wake deadline.
 
-The node's unrounded filtered distance remains inches, with the existing 36-inch
-baseline. Snow at least 0.5 inches caps clear-forecast sleep at 180 minutes.
+The node's unrounded filtered distance remains inches, with the persisted calibrated
+baseline (legacy default 36 inches before calibration). Snow at least 0.5 inches caps clear-forecast sleep at 180 minutes.
 A cumulative distance fall of at least 0.5 inches against a retained reference
 selects 30-minute sleep for four valid reading cycles, renewed by another
 cumulative 0.5 inches. The first-ever valid sample with snow starts that hold
@@ -74,3 +77,44 @@ snow, stable snow, melt, invalid/missing range, once-per-boot sampling, forecast
 reception flags, allowed values, clock validity, TTL rounding/expiry/future bounds,
 and the post-delay OTA guard. A full ESPHome compile and actual device persistence
 verification remain separate checks.
+
+## Calibration
+
+The internal HA text sensor receives `input_text.snow_sensor_calibration_request`:
+`{"v":1,"id":"1796320000000","issued":1796320000,"expires":1796348800,"depth":6.5}`.
+Payload limit is 255 bytes; IDs are nonzero decimal uint64 strings, epochs are
+uint32 JSON integers, validity is at most eight hours, and depth is finite
+0–120 inches (zero means bare ground). Only this-boot HA state is considered;
+HA clock synchronization and text reception may occur in either order.
+
+An accepted request resets the median buffer, powers the sensor and waits a
+fresh three-second warm-up and five valid frames. The 300/5000 mm sensor clamp
+boundaries remain excluded. Sampling times out 12 seconds after acceptance;
+normal startup remains bounded below approximately 45 seconds, with existing
+OTA/maintenance guards retained. Requests accepted during a long hold still get
+that bounded request-relative budget on release, with explicit timeout failure.
+Rejected requests do not extend wake time. One calibration attempt per boot
+prevents repeated requests extending awake time or resetting the scheduler.
+
+The baseline is fresh median distance plus supplied depth, bounded to the physical
+maximum 5000/25.4 inches. Baseline, successful request ID, distance, epoch, schema
+and checksum are stored as one NVS blob in dedicated namespace `snow_cal`,
+key `record_v1`. Success requires `nvs_set_blob`, `nvs_commit`, and exact validated
+readback through a newly opened read-only handle. The ESPHome global preference
+queue is not used, so unrelated preference failures cannot invalidate calibration.
+Write, commit or readback errors report failure; if the record actually reached
+NVS despite an indeterminate error, the next boot recovers the complete record
+and republishes its applied result.
+No failed/rejected result overwrites the previous successful record.
+
+`Snow Sensor Calibration Result` republishes the persisted successful JSON on
+boot and replay. `Snow Sensor Ground Baseline` reports inches. Only fresh current
+boot samples produce `Snow Sensor Calibrated Snow Depth`, rounded to half an inch
+and floored at zero. On calibration the scheduler rebases to that same fresh
+distance with zero hold, retaining its same-boot sampling guard.
+
+Native calibration tests cover fresh-frame isolation, known snow/bare ground,
+expiry, IDs, replay/reboot, schema/checksum corruption, finite/range validation,
+failed persistence, isolated NVS adapter commit/readback failures and reboot,
+late-maintenance timeout, timer rollover and scheduler rebase. Platform JSON parsing and NVS
+atomicity still require ESPHome build/device integration verification.

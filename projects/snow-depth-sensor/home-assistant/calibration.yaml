@@ -1,0 +1,110 @@
+# Independent HA package: do not merge into the forecast automation package.
+input_number:
+  snow_sensor_known_depth_inches:
+    name: Snow Sensor Known Depth
+    min: 0
+    max: 120
+    step: 0.1
+    unit_of_measurement: in
+    mode: box
+    # No initial: restore across restarts; a new helper starts at min (0).
+
+input_text:
+  snow_sensor_calibration_request:
+    name: Snow Sensor Calibration Request
+    max: 255
+    # No initial: the atomic request must survive HA restarts.
+
+script:
+  snow_sensor_calibrate_known_depth:
+    alias: Snow Sensor Calibrate Known Depth
+    description: Queue the measured snow depth for the next sensor wake.
+    mode: queued
+    sequence:
+      - variables:
+          depth_snapshot: "{{ states('input_number.snow_sensor_known_depth_inches') }}"
+      - action: script.snow_sensor_enqueue_calibration
+        data:
+          depth: "{{ depth_snapshot }}"
+          lifetime: 3600
+
+  snow_sensor_calibrate_bare_ground:
+    alias: Snow Sensor Calibrate Bare Ground — ONLY with no snow
+    description: Use the dashboard confirmation button only with bare ground beneath the sensor.
+    mode: queued
+    sequence:
+      - action: script.snow_sensor_enqueue_calibration
+        data:
+          depth: 0
+          lifetime: 28800
+
+  snow_sensor_enqueue_calibration:
+    alias: Snow Sensor Enqueue Calibration
+    description: Internal serialized atomic request writer; latest request replaces the previous one.
+    mode: queued
+    max: 10
+    fields:
+      depth:
+        description: Snapshot of measured snow depth in inches.
+        required: true
+      lifetime:
+        description: Reference validity in seconds (3600 for snow, 28800 for bare ground).
+        required: true
+    sequence:
+      - if:
+          - condition: template
+            value_template: "{{ depth is not defined or not is_number(depth) or not (0 <= depth | float <= 120) }}"
+        then:
+          - stop: Invalid known snow depth; expected a finite value from 0 to 120 inches.
+            error: true
+      - if:
+          - condition: template
+            value_template: "{{ lifetime is not defined or lifetime not in [3600, 28800] or (depth | float != 0 and lifetime != 3600) }}"
+        then:
+          - stop: Invalid calibration reference lifetime.
+            error: true
+      - variables:
+          payload: >-
+            {% set previous = states('input_text.snow_sensor_calibration_request') | from_json({}) %}
+            {% set previous_id = previous.get('id', '0') | int(0) if previous is mapping else 0 %}
+            {% set timestamp = as_timestamp(now()) %}
+            {% set issued = timestamp | int %}
+            {% set request_id = [((timestamp * 1000) | int), previous_id + 1] | max %}
+            {{ {'v': 1, 'id': request_id | string, 'issued': issued,
+                'expires': issued + lifetime, 'depth': depth | float} | to_json }}
+      - if:
+          - condition: template
+            value_template: "{{ payload | string | length > 255 }}"
+        then:
+          - stop: Calibration request exceeds the atomic helper capacity.
+            error: true
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.snow_sensor_calibration_request
+        data:
+          value: "{{ payload }}"
+
+template:
+  - sensor:
+      - name: Snow Sensor Calibration Status
+        unique_id: snow_sensor_calibration_status
+        state: >-
+          {% set request = states('input_text.snow_sensor_calibration_request') | from_json({}) %}
+          {% set result = states('sensor.front_yard_snow_depth_sensor_snow_sensor_calibration_result') | from_json({}) %}
+          {% if request is not mapping or not request.get('id') %}
+            idle
+          {% elif request.get('v') != 1 or request.get('id') is not string
+              or not is_number(request.get('expires')) %}
+            invalid
+          {% elif result is mapping and result.get('id') == request.get('id')
+              and result.get('status') in ['applied', 'failed', 'rejected', 'expired'] %}
+            {{ result.get('status') }}
+          {% elif as_timestamp(now()) >= request.get('expires') | float %}
+            expired
+          {% else %}
+            pending
+          {% endif %}
+        attributes:
+          ground_baseline_inches: >-
+            {% set baseline = states('sensor.front_yard_snow_depth_sensor_snow_sensor_ground_baseline') %}
+            {{ baseline | float if is_number(baseline) else none }}

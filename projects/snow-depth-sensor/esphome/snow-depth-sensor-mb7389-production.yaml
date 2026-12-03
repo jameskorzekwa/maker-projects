@@ -5,6 +5,7 @@ esphome:
   includes:
     - wake_policy.h
     - sleep_policy.h
+    - calibration_policy.h
   on_boot:
     priority: -100
     then:
@@ -13,7 +14,13 @@ esphome:
             switch.is_on: ota_mode_switch
           then:
             - deep_sleep.prevent: deep_sleep_control
-      - lambda: snow::policy().start(millis());
+      - lambda: |-
+          snow::policy().start(millis());
+          snow::restore_calibration();
+          snow::sleep_policy().baseline(snow::calibration().baseline());
+          id(ground_baseline).publish_state(snow::calibration().baseline());
+          if (snow::calibration().record().id)
+            id(calibration_result).publish_state(snow::calibration_result(snow::calibration().record()));
       # Power the MB7389 through the Pololu #2810. The parser rejects the
       # first 3 seconds, then collects five valid frames (~6 Hz).
       - output.turn_on: maxbotix_power_enable
@@ -25,6 +32,8 @@ esphome:
 # bookkeeping) can write preferences too.
 preferences:
   flash_write_interval: 0s
+
+json:
 
 globals:
   - id: snow_reference_inches
@@ -43,6 +52,9 @@ globals:
 time:
   - platform: homeassistant
     id: ha_time
+    on_time_sync:
+      then:
+        - script.execute: process_calibration_request
 
 interval:
   - interval: 100ms
@@ -50,6 +62,12 @@ interval:
       - lambda: |-
           snow::policy().observe_connection(
               millis(), id(api_server).is_connected_with_state_subscription());
+          const auto now = id(ha_time).now();
+          if (const auto *error = snow::calibration().timeout(now.is_valid(), now.timestamp, millis())) {
+            snow::policy().calibration_end();
+            id(calibration_result).publish_state(
+                snow::calibration_error(snow::calibration().request_id(), "failed", error));
+          }
       - if:
           condition:
             and:
@@ -60,6 +78,34 @@ interval:
             - script.execute: adaptive_sleep
 
 script:
+  - id: process_calibration_request
+    mode: single
+    then:
+      - lambda: |-
+          // The HA time and text subscriptions can arrive in either order.
+          // Only state received in this boot is eligible; neither is restored.
+          const auto now = id(ha_time).now();
+          if (!id(calibration_request).has_state() || !now.is_valid()) return;
+          snow::CalibrationRequest request;
+          if (!snow::parse_calibration(id(calibration_request).state, request)) {
+            id(calibration_result).publish_state(
+                snow::calibration_error(request.id, "rejected", "invalid payload"));
+            return;
+          }
+          const auto *error = snow::calibration().accept(
+              request, true, now.timestamp, millis());
+          if (error) {
+            if (std::strcmp(error, "pending") == 0) return;
+            if (std::strcmp(error, "replay") == 0)
+              id(calibration_result).publish_state(snow::calibration_result(snow::calibration().record()));
+            else
+              id(calibration_result).publish_state(
+                  snow::calibration_error(request.id, "rejected", error));
+            return;
+          }
+          // Reset five-frame buffer and warm-up even if previously powered down.
+          snow::policy().calibration_begin(millis());
+          id(maxbotix_power_enable).turn_on();
   - id: adaptive_sleep
     mode: single
     then:
@@ -158,7 +204,9 @@ uart:
               i += 5;
               continue;
             }
-            id(a02yyuw_distance).publish_state((float) mm);
+            float inches;
+            if (snow::calibration().frame(mm, inches))
+              id(a02yyuw_distance).publish_state(inches);
             i += 5;
           }
 
@@ -230,6 +278,18 @@ deep_sleep:
   sleep_duration: 180min
 
 text_sensor:
+  - platform: homeassistant
+    id: calibration_request
+    entity_id: input_text.snow_sensor_calibration_request
+    internal: true
+    on_value:
+      then:
+        - script.execute: process_calibration_request
+  - platform: template
+    name: "Snow Sensor Calibration Result"
+    id: calibration_result
+    entity_category: diagnostic
+    update_interval: never
   - platform: template
     name: "Snow Sensor Sleep Reason"
     id: sleep_reason_diagnostic
@@ -237,6 +297,21 @@ text_sensor:
     update_interval: never
 
 sensor:
+  - platform: template
+    name: "Snow Sensor Ground Baseline"
+    id: ground_baseline
+    entity_category: diagnostic
+    unit_of_measurement: "in"
+    accuracy_decimals: 2
+    update_interval: never
+  - platform: template
+    name: "Snow Sensor Calibrated Snow Depth"
+    id: calibrated_snow_depth
+    unit_of_measurement: "in"
+    device_class: distance
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
   - platform: homeassistant
     id: forecast_sleep_minutes
     entity_id: sensor.front_yard_snow_depth_sensor_forecast_sleep_minutes
@@ -272,19 +347,33 @@ sensor:
     accuracy_decimals: 1
     update_interval: never
     force_update: true
-    filters:
-      # Parser publishes millimeters; convert to inches natively.
-      - multiply: 0.0393700787
-      - median:
-          window_size: 5
-          send_every: 5
-          send_first_at: 5
+    # Fresh five-frame median and conversion are performed by calibration_policy.
+    # Keeping the buffer there lets a request discard all pre-acceptance frames.
     on_value:
       then:
         - lambda: |-
             snow::policy().distance_published(millis());
-            const auto memory = snow::sleep_policy().observe_distance(
-                x, {id(snow_reference_inches), id(snow_hold_cycles)});
+            bool applied = false;
+            if (snow::calibration().pending()) {
+              const auto now = id(ha_time).now();
+              const auto *error = snow::calibration().apply(
+                  x, now.is_valid(), now.timestamp, millis(), snow::save_calibration);
+              snow::policy().calibration_end();
+              applied = error == nullptr;
+              if (applied) {
+                snow::sleep_policy().baseline(snow::calibration().baseline());
+                id(ground_baseline).publish_state(snow::calibration().baseline());
+                id(calibration_result).publish_state(
+                    snow::calibration_result(snow::calibration().record()));
+              } else {
+                id(calibration_result).publish_state(
+                    snow::calibration_error(snow::calibration().request_id(), "failed", error));
+              }
+            }
+            id(calibrated_snow_depth).publish_state(snow::calibration().snow_depth(x));
+            const auto memory = applied ? snow::sleep_policy().rebase(x) :
+                snow::sleep_policy().observe_distance(
+                    x, {id(snow_reference_inches), id(snow_hold_cycles)});
             // ESPHome restoring globals only write changed primitive values.
             if (id(snow_reference_inches) != memory.reference_inches)
               id(snow_reference_inches) = memory.reference_inches;
