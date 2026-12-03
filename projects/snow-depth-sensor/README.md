@@ -25,10 +25,20 @@ time (also observed before deployment; recovered December 3). Do not interpret a
 as a fresh measurement. See
 [low-power investigation and validation](docs/low-power-2026-11.md).
 
+**Adaptive sleep candidate, 2026-12-03:** owner-approved intervals are six
+hours only with both forecasts clear and no measured snow, three hours for
+fallback/stable snow, one hour for forecast risk, and 30 minutes for local
+accumulation or fresh current snow. The HA forecast package is installed and
+verified; the firmware has passed a full local build but **has not been
+uploaded**. HA Builder compilation is in progress. See the
+[adaptive sleep record](docs/adaptive-sleep-2026-12.md) for persistence,
+freshness, the six-hour blind window, and outstanding live verification.
+
 ## Documentation
 
 - **[Solar Power Board Guide](docs/solar-power-board-guide.md)** — CN3791/CN5305 MPPT board setup, complete power wiring, rewire procedure, and burn-in acceptance test
 - **[MB7389 Sensor Guide](docs/mb7389-sensor-guide.md)** — sensor wiring, serial divider, capacitors, ESPHome configuration, mounting constraints, and calibration
+- **[Adaptive Sleep Record](docs/adaptive-sleep-2026-12.md)** — forecast/local-snow policy, validation, and deployment status
 
 ## Current Status
 
@@ -97,10 +107,13 @@ GPIO19/22/33 are reclaimed ATOM Echo audio pins — safe in this build because t
 
 ## ESPHome Configuration
 
-The deployed configuration is
+The current candidate configuration is
 [`esphome/snow-depth-sensor-mb7389-production.yaml`](esphome/snow-depth-sensor-mb7389-production.yaml).
-It requires the accompanying `wake_policy.h`. See the
-[validation and deployment record](docs/low-power-2026-11.md).
+It requires the accompanying `wake_policy.h` and `sleep_policy.h`. Its adaptive
+sleep changes are not yet uploaded; the last verified deployed firmware remains
+the November measurement-driven build. See the
+[November deployment record](docs/low-power-2026-11.md) and
+[December candidate record](docs/adaptive-sleep-2026-12.md).
 `secrets.example.yaml` contains
 placeholders for isolated builds, not credentials or a deployable artifact.
 OTA requires the "Snow Sensor OTA Mode" switch during a wake window; preserve
@@ -112,7 +125,7 @@ a recovery route before attempting shorter-window firmware.
 snow_depth_inches = max(0, (bare_ground_mm - current_distance_mm) / 25.4)
 ```
 
-Use the stable sensor reading over bare ground as the baseline, not a tape measurement. Reject 5000 mm ("no target") and values below 300 mm (min-range clamp); the firmware already does both. Home Assistant template sensors preserve the last readings while the ESP32 sleeps.
+Use the stable sensor reading over bare ground as the baseline, not a tape measurement. Reject 5000 mm ("no target") and values at or below 300 mm (min-range clamp); the firmware already does both. Home Assistant template sensors use retained numeric readings only within their freshness window; missing or expired inputs become unavailable. The adaptive candidate uses unrounded filtered distance for its cumulative 0.5-inch accumulation threshold, not the rounded HA snow-depth helper.
 
 Mounting math: maximum measurable snow ≈ mounting height − 11.8 in (the sensor's 300 mm minimum range). 40–48 in above bare ground is the sweet spot; keep walls, posts, and 90° corners out of the ~11° beam. Full constraints in the [sensor guide](docs/mb7389-sensor-guide.md).
 

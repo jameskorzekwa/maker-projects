@@ -134,6 +134,30 @@ class HelperOptionsTests(unittest.TestCase):
                 render(template, entities, NOW + timedelta(seconds=1501)), "False"
             )
 
+    def test_adaptive_sleep_freshness(self):
+        schedule_id = "sensor.snow_depth_sensor_snow_sensor_next_sleep_minutes"
+        for entry_id, source, *_ in CASES:
+            template = OPTIONS[entry_id]["additional_options"]["availability"]
+            for minutes in (30, 60, 180, 360):
+                entities = {
+                    source: SimpleNamespace(state="34.6", last_reported=NOW),
+                    schedule_id: SimpleNamespace(state=str(minutes)),
+                }
+                expiry = NOW + timedelta(minutes=minutes + 15)
+                with self.subTest(entry_id=entry_id, minutes=minutes):
+                    self.assertEqual(render(template, entities, expiry), "True")
+                    self.assertEqual(
+                        render(template, entities, expiry + timedelta(seconds=1)), "False"
+                    )
+            for invalid in ("unknown", "unavailable", "nan", "inf", "-1", "0", "720", "45"):
+                entities = {
+                    source: SimpleNamespace(state="34.6", last_reported=NOW),
+                    schedule_id: SimpleNamespace(state=invalid),
+                }
+                self.assertEqual(
+                    render(template, entities, NOW + timedelta(seconds=1501)), "False"
+                )
+
     def test_missing_or_invalid_report_timestamp(self):
         for entry_id, source, *_ in CASES:
             template = OPTIONS[entry_id]["additional_options"]["availability"]
