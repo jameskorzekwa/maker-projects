@@ -4,8 +4,14 @@
 #include <string>
 
 namespace proflame_temperature {
-// Fail closed after 30 minutes without a HA temperature state delivery.
-constexpr uint32_t MAX_AGE_MS = 30u * 60u * 1000u;
+// The basement sensor (Matter, battery) reports only when its reading moves by
+// about 0.3 °C, which in a stable basement can take hours, and ESPHome receives
+// a Home Assistant state only when it changes. So the reading counts while the
+// HA subscription is up and HA reports the sensor available: HA sends
+// "unavailable" (NAN here) when the Matter device drops off. Auto-off is the
+// backstop for a reading that is available but wrong.
+// Thermostat/Smart turn the fireplace off after this long without a change.
+constexpr uint32_t AUTO_OFF_MS = 8u * 60u * 60u * 1000u;
 inline float fahrenheit(float value, const std::string &unit) {
   if (!std::isfinite(value)) return NAN;
   float f = NAN;
@@ -14,8 +20,12 @@ inline float fahrenheit(float value, const std::string &unit) {
   return std::isfinite(f) && f > 20.0f && f < 120.0f ? f : NAN;
 }
 inline float usable(float value, const std::string &unit, bool connected,
-                    bool seen, uint32_t now, uint32_t received) {
-  if (!connected || !seen || uint32_t(now - received) >= MAX_AGE_MS) return NAN;
+                    bool seen) {
+  if (!connected || !seen) return NAN;
   return fahrenheit(value, unit);
+}
+// millis() wraps after ~49.7 days; unsigned subtraction keeps this correct.
+inline bool auto_off_due(uint32_t now, uint32_t last_change) {
+  return uint32_t(now - last_change) >= AUTO_OFF_MS;
 }
 }  // namespace proflame_temperature

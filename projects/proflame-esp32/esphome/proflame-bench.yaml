@@ -41,7 +41,11 @@ api:
   reboot_timeout: 0s
   on_client_disconnected:
     - lambda: |-
-        if (!api::global_api_server->is_connected_with_state_subscription())
+        // Home Assistant is the only source of the basement temperature: when
+        // it disconnects, forget the reading even if another API client (a
+        // log viewer, a second tool) still holds a state subscription.
+        if (client_info.rfind("Home Assistant", 0) == 0 ||
+            !api::global_api_server->is_connected_with_state_subscription())
           id(basement_temp_seen) = false;
     - delay: 1s
     - script.execute: update_room_temp
@@ -318,7 +322,9 @@ globals:
   - {id: effective_temp_f, type: float, restore_value: false, initial_value: 'NAN'}
   - {id: remote_change_ms, type: uint32_t, restore_value: false, initial_value: '0'}
   - {id: basement_temp_seen, type: bool, restore_value: false, initial_value: 'false'}
-  - {id: basement_temp_ms, type: uint32_t, restore_value: false, initial_value: '0'}
+  # Last user change to the running thermostat (start, mode, target, flame),
+  # for the 8 h auto-off.
+  - {id: tstat_activity_ms, type: uint32_t, restore_value: false, initial_value: '0'}
   # What the thermostat last commanded (-1 none, 0 off, 1 on) and when.
   - {id: tstat_expect, type: int, restore_value: false, initial_value: '-1'}
   - {id: tstat_cmd_ms, type: uint32_t, restore_value: false, initial_value: '0'}
@@ -374,9 +380,7 @@ sensor:
     entity_id: sensor.basement_basement_presence_sensor_temperature
     internal: true
     on_value:
-      - lambda: |-
-          id(basement_temp_ms) = millis();
-          id(basement_temp_seen) = true;
+      - lambda: 'id(basement_temp_seen) = true;'
       - script.execute: update_room_temp
       - script.execute: tstat_eval
   - platform: template
@@ -516,6 +520,7 @@ climate:
           // A target change by the user applies immediately (one decision),
           // in either direction; the min cycle only limits automatic cycling.
           if (id(tstat_mode) > 0) id(tstat_fresh_start) = true;
+          id(tstat_activity_ms) = millis();
           id(publish_climate).execute();
           if (id(tstat_mode) > 0) id(tstat_eval).execute();
 
@@ -559,6 +564,7 @@ number:
             id(request_off).execute();  // retried until verified off
             return;
           }
+          id(tstat_activity_ms) = millis();
           id(apply_cmd).execute(-1, -1, static_cast<int>(x), -1, -1, -1, -1, -1, -1);
   - platform: template
     id: fan_speed
@@ -652,17 +658,15 @@ script:
     max_runs: 3
     then:
       - lambda: |-
-          const uint32_t now = millis();
           const bool connected = api::global_api_server->is_connected_with_state_subscription();
           if (!connected) id(basement_temp_seen) = false;
+          // Valid while HA reports the sensor available; see room_temperature.h.
           const float f = proflame_temperature::usable(
               id(basement_temperature).state, id(basement_temp_unit).state,
-              connected, id(basement_temp_seen), now, id(basement_temp_ms));
+              connected, id(basement_temp_seen));
           const char *src = !connected ? "Unavailable (Home Assistant disconnected)" :
               !id(basement_temp_seen) ? "Unavailable (waiting for basement sensor)" :
-              uint32_t(now - id(basement_temp_ms)) >= proflame_temperature::MAX_AGE_MS ?
-                  "Unavailable (basement sensor stale)" :
-              std::isnan(f) ? "Unavailable (invalid basement temperature or unit)" :
+              std::isnan(f) ? "Unavailable (basement sensor unavailable, invalid or no unit)" :
                   "Basement presence sensor";
           id(effective_temp_f) = f;
           if (id(room_temp_source).state != src) id(room_temp_source).publish_state(src);
@@ -677,6 +681,16 @@ script:
     then:
       - lambda: |-
           if (id(tstat_mode) == 0) { id(tstat_status) = id(tstat_status) == "Starting" ? "Inactive" : id(tstat_status); id(tstat_heating) = false; return; }
+          // Backstop for a reading that is available but wrong: turn the
+          // fireplace off after 8 h without a change by the user.
+          if (proflame_temperature::auto_off_due(millis(), id(tstat_activity_ms))) {
+            id(tstat_mode) = 0;
+            id(tstat_heating) = false;
+            id(tstat_status) = "Turned off: no changes for 8 h";
+            id(publish_climate).execute();
+            id(request_off).execute();  // retried until verified off
+            return;
+          }
           if (id(apply_cmd).is_running()) return;
           if (!id(have_state)) { id(tstat_status) = "Waiting for fireplace state"; return; }
           if (id(remote_in_control)) {
@@ -775,6 +789,7 @@ script:
       - lambda: |-
           if (id(tstat_mode) == 0) id(tstat_fresh_start) = true;
           id(tstat_mode) = m;
+          id(tstat_activity_ms) = millis();
           id(tstat_expect) = -1;
           id(pending_off) = false;
           id(tstat_status) = "Starting";
