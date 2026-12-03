@@ -4,6 +4,7 @@ esphome:
   friendly_name: snow-depth-sensor
   includes:
     - wake_policy.h
+    - sleep_policy.h
   on_boot:
     priority: -100
     then:
@@ -25,6 +26,24 @@ esphome:
 preferences:
   flash_write_interval: 0s
 
+globals:
+  - id: snow_reference_inches
+    type: float
+    restore_value: true
+    initial_value: '0'
+  - id: snow_hold_cycles
+    type: uint8_t
+    restore_value: true
+    initial_value: '0'
+  - id: next_sleep_minutes
+    type: uint16_t
+    restore_value: false
+    initial_value: '180'
+
+time:
+  - platform: homeassistant
+    id: ha_time
+
 interval:
   - interval: 100ms
     then:
@@ -33,12 +52,36 @@ interval:
               millis(), id(api_server).is_connected_with_state_subscription());
       - if:
           condition:
+            and:
+              - lambda: return snow::policy().should_sleep(millis(), id(ota_mode_switch).state);
+              - not:
+                  script.is_running: adaptive_sleep
+          then:
+            - script.execute: adaptive_sleep
+
+script:
+  - id: adaptive_sleep
+    mode: single
+    then:
+      - lambda: |-
+          const auto now = id(ha_time).now();
+          const auto choice = snow::sleep_policy().decide(now.is_valid(), now.timestamp);
+          id(next_sleep_minutes) = choice.minutes;
+          id(sleep_minutes_diagnostic).publish_state(choice.minutes);
+          id(sleep_reason_diagnostic).publish_state(choice.reason);
+      # Opportunity to transmit diagnostics, not an HA delivery ACK.
+      - delay: 1s
+      - if:
+          condition:
+            # Explicit entry bypasses prevent: OTA/restored maintenance/recovery
+            # must win even when activated DURING the diagnostic grace delay.
             lambda: return snow::policy().should_sleep(millis(), id(ota_mode_switch).state);
           then:
-            # Explicit entry bypasses deep_sleep.prevent, so EVERY entry
-            # must pass the maintenance/upload policy above.
             - output.turn_off: maxbotix_power_enable
-            - deep_sleep.enter: deep_sleep_control
+            - deep_sleep.enter:
+                id: deep_sleep_control
+                sleep_duration: !lambda |-
+                  return uint32_t(id(next_sleep_minutes)) * 60000UL;
 
 esp32:
   board: esp32dev
@@ -184,9 +227,39 @@ switch:
 deep_sleep:
   id: deep_sleep_control
   # No automatic run timer: all entries use the guarded policy above.
-  sleep_duration: 15min
+  sleep_duration: 180min
+
+text_sensor:
+  - platform: template
+    name: "Snow Sensor Sleep Reason"
+    id: sleep_reason_diagnostic
+    entity_category: diagnostic
+    update_interval: never
 
 sensor:
+  - platform: homeassistant
+    id: forecast_sleep_minutes
+    entity_id: sensor.front_yard_snow_depth_sensor_forecast_sleep_minutes
+    internal: true
+    on_value:
+      then:
+        - lambda: snow::sleep_policy().forecast_minutes(x);
+  - platform: homeassistant
+    id: forecast_valid_until
+    entity_id: sensor.front_yard_snow_depth_sensor_forecast_sleep_minutes
+    attribute: valid_until
+    internal: true
+    on_value:
+      then:
+        - lambda: snow::sleep_policy().forecast_valid_until(x);
+  - platform: template
+    name: "Snow Sensor Next Sleep Minutes"
+    id: sleep_minutes_diagnostic
+    entity_category: diagnostic
+    unit_of_measurement: min
+    accuracy_decimals: 0
+    update_interval: never
+
   # MB7389 distance, published by the UART parser above. The A02YYUW name and
   # ID are intentionally preserved so the existing Home Assistant entity,
   # history, and snow-depth helpers survive the conversion.
@@ -208,7 +281,15 @@ sensor:
           send_first_at: 5
     on_value:
       then:
-        - lambda: snow::policy().distance_published(millis());
+        - lambda: |-
+            snow::policy().distance_published(millis());
+            const auto memory = snow::sleep_policy().observe_distance(
+                x, {id(snow_reference_inches), id(snow_hold_cycles)});
+            // ESPHome restoring globals only write changed primitive values.
+            if (id(snow_reference_inches) != memory.reference_inches)
+              id(snow_reference_inches) = memory.reference_inches;
+            if (id(snow_hold_cycles) != memory.hold_cycles)
+              id(snow_hold_cycles) = memory.hold_cycles;
         - output.turn_off: maxbotix_power_enable
 
   # Battery voltage via the WatangTech VBAT port through a 100k/100k divider

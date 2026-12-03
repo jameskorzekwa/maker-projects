@@ -1,0 +1,137 @@
+# Install as /config/packages/snow_sensor_schedule.yaml.
+# No custom_templates or additional integrations are required.
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/15"
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: snow_sensor_refresh_forecast
+    actions:
+      # Reset on EVERY run so a failed call cannot reuse an earlier response.
+      - variables:
+          met_forecast: {}
+          open_meteo_forecast: {}
+      - action: weather.get_forecasts
+        target:
+          entity_id: weather.forecast_home
+        data:
+          type: hourly
+        response_variable: met_forecast
+        continue_on_error: true
+      - action: weather.get_forecasts
+        target:
+          entity_id: weather.home
+        data:
+          type: hourly
+        response_variable: open_meteo_forecast
+        continue_on_error: true
+      - variables:
+          forecast_policy: >-
+            {% set fetched = as_timestamp(now()) %}
+            {% set all = namespace(sources={}, risk=false, active=false, clear=true) %}
+            {% for entity, response in [
+              ('weather.forecast_home', met_forecast),
+              ('weather.home', open_meteo_forecast)] %}
+              {% set source = namespace(risk=false, times=[], malformed=false,
+                duplicate=false, gaps=false) %}
+              {% set weather = states[entity] %}
+              {% set reported = as_timestamp(weather.last_reported, none)
+                if weather is defined and weather is not none else none %}
+              {% set fresh = reported is not none and
+                0 <= fetched - reported <= 10800 and
+                states(entity) not in ['unknown', 'unavailable'] %}
+              {% set unit = state_attr(entity, 'temperature_unit') %}
+              {% set unit_ok = unit in ['°F', 'F', '°C', 'C'] %}
+              {% set payload = response.get(entity, {}) if response is mapping else {} %}
+              {% set rows = payload.get('forecast', []) if payload is mapping else [] %}
+              {% set list_ok = rows is sequence and rows is not string and rows is not mapping %}
+              {% if not list_ok %}{% set rows = [] %}{% endif %}
+              {% if fresh and states(entity) in ['snowy', 'snowy-rainy'] %}
+                {% set all.active = true %}
+              {% endif %}
+              {% for row in rows %}
+                {% if row is not mapping %}
+                  {% set source.malformed = true %}
+                {% else %}
+                  {% set raw_date = row.get('datetime') %}
+                  {% set date = as_datetime(raw_date, none) if raw_date is string else none %}
+                  {% set stamp = as_timestamp(date, none)
+                    if date is not none and date.tzinfo is not none else none %}
+                  {% if stamp is none %}
+                    {% set source.malformed = true %}
+                  {% elif 0 < stamp - fetched <= 43200 %}
+                    {% set condition = row.get('condition') %}
+                    {% set temperature = row.get('temperature') %}
+                    {% set precipitation = row.get('precipitation') %}
+                    {% set numbers_ok = temperature is not boolean and
+                      precipitation is not boolean and is_number(temperature) and
+                      is_number(precipitation) %}
+                    {% set condition_ok = condition in [
+                      'clear-night', 'cloudy', 'exceptional', 'fog', 'hail',
+                      'lightning', 'lightning-rainy', 'partlycloudy', 'pouring',
+                      'rainy', 'snowy', 'snowy-rainy', 'sunny', 'windy',
+                      'windy-variant'] %}
+                    {% if condition in ['snowy', 'snowy-rainy'] %}
+                      {% set source.risk = true %}
+                    {% endif %}
+                    {% if numbers_ok and unit_ok %}
+                      {% set fahrenheit = temperature | float if unit in ['°F', 'F']
+                        else (temperature | float * 9 / 5 + 32) %}
+                      {% if precipitation | float > 0 and fahrenheit <= 38 %}
+                        {% set source.risk = true %}
+                      {% endif %}
+                    {% endif %}
+                    {% if not numbers_ok or not condition_ok or not unit_ok %}
+                      {% set source.malformed = true %}
+                    {% elif precipitation | float < 0 %}
+                      {% set source.malformed = true %}
+                    {% endif %}
+                    {% if stamp in source.times %}
+                      {% set source.duplicate = true %}
+                    {% else %}
+                      {% set source.times = source.times + [stamp] %}
+                    {% endif %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+              {% set times = source.times | sort %}
+              {% for stamp in times %}
+                {% if not loop.first and stamp - times[loop.index0 - 1] > 3600 %}
+                  {% set source.gaps = true %}
+                {% endif %}
+              {% endfor %}
+              {% set coverage = times | count >= 12 and
+                times[0] - fetched <= 3600 and times[-1] - fetched >= 39600 and
+                not source.gaps and not source.duplicate %}
+              {% set usable = fresh and unit_ok and list_ok and coverage and
+                not source.malformed %}
+              {% set status = 'risk' if source.risk else
+                'stale_or_unavailable' if not fresh else
+                'malformed' if not list_ok or not unit_ok or source.malformed else
+                'insufficient_coverage' if not coverage else 'clear' %}
+              {% set all.sources = dict(all.sources, **{entity: {
+                'status': status, 'usable': usable, 'risk': source.risk,
+                'future_hours': times | count, 'fresh': fresh,
+                'temperature_unit': unit}}) %}
+              {% set all.risk = all.risk or source.risk %}
+              {% set all.clear = all.clear and usable %}
+            {% endfor %}
+            {{ {'minutes': 30 if all.active else 60 if all.risk else
+                 360 if all.clear else 180,
+                'reason': 'current_snow' if all.active else 'forecast_snow_risk'
+                 if all.risk else 'both_forecasts_clear' if all.clear else
+                 'forecast_fallback',
+                'fetched_at': fetched, 'valid_until': fetched + 2100,
+                'sources': all.sources} }}
+    sensor:
+      - name: Front Yard Snow Depth Sensor Forecast Sleep Minutes
+        unique_id: snow_sensor_forecast_sleep_minutes
+        unit_of_measurement: min
+        state: "{{ forecast_policy.minutes }}"
+        attributes:
+          valid_until: "{{ forecast_policy.valid_until }}"
+          fetched_at: "{{ forecast_policy.fetched_at }}"
+          reason: "{{ forecast_policy.reason }}"
+          weather_sources: "{{ forecast_policy.sources }}"
