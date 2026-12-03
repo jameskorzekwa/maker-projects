@@ -101,6 +101,14 @@ verified off) after **8 hours** without a user change (starting or switching
 the mode, the target, or a flame height). Status: "Turned off: no changes for
 8 h". HA can still deliver a cached numeric state on reconnect.
 
+Known limits: Home Assistant 2026.11.x sends nothing to ESPHome when the
+sensor entity is deleted, renamed or disabled (2026.12.0 sends it as missing,
+which reads as NAN here), so on 2026.11.x such a change leaves the last reading
+in use until auto-off. A Home Assistant API disconnect forgets the reading even
+if another API client stays subscribed. Every target or flame command resets
+the auto-off timer, including repeated identical ones from automations,
+scripts or voice assistants: don't send those periodically.
+
 Starting Thermostat/Smart (or any other control) requests control from the IFC
 automatically when the remote last had it.
 

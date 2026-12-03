@@ -60,6 +60,21 @@ class TemperatureWiring(unittest.TestCase):
         flame = YAML.split("    id: flame_height\n")[1].split("  - platform: template")[0]
         self.assertIn("id(tstat_activity_ms) = millis();", flame)
 
+    def test_only_start_turns_thermostat_on(self):
+        # Every path that turns the thermostat on must also restart the
+        # auto-off timer, so only start_tstat may set a nonzero mode.
+        start = YAML.split("  - id: start_tstat\n")[1].split("  - id: request_off")[0]
+        rest = YAML.replace(start, "")
+        for line in rest.splitlines():
+            if "id(tstat_mode) = " in line:
+                self.assertIn("id(tstat_mode) = 0;", line)
+        self.assertIn("id(tstat_mode) = m;", start)
+
+    def test_home_assistant_disconnect_forgets_reading(self):
+        block = YAML.split("  on_client_disconnected:\n")[1].split("  encryption:")[0]
+        self.assertIn('client_info.rfind("Home Assistant", 0) == 0', block)
+        self.assertIn("id(basement_temp_seen) = false;", block)
+
     def test_reboot_does_not_restore_thermostat(self):
         self.assertIn(
             "{id: tstat_mode, type: int, restore_value: false, initial_value: '0'}",

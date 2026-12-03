@@ -16,7 +16,7 @@ int main() {
   assert(std::isnan(usable(62, "°F", false, true)));
   assert(std::isnan(usable(62, "°F", true, false)));
   // HA reports the sensor unavailable/unknown: the homeassistant sensor
-  // publishes NAN, and the unit attribute may be missing.
+  // publishes NAN (HA keeps the unit attribute meanwhile).
   assert(std::isnan(usable(NAN, "°F", true, true)));
   assert(std::isnan(usable(62, "", true, true)));
   // An available reading stays usable however long ago it last changed.

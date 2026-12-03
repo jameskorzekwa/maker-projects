@@ -41,7 +41,11 @@ api:
   reboot_timeout: 0s
   on_client_disconnected:
     - lambda: |-
-        if (!api::global_api_server->is_connected_with_state_subscription())
+        // Home Assistant is the only source of the basement temperature: when
+        // it disconnects, forget the reading even if another API client (a
+        // log viewer, a second tool) still holds a state subscription.
+        if (client_info.rfind("Home Assistant", 0) == 0 ||
+            !api::global_api_server->is_connected_with_state_subscription())
           id(basement_temp_seen) = false;
     - delay: 1s
     - script.execute: update_room_temp
