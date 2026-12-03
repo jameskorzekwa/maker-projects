@@ -19,8 +19,9 @@ The adaptive firmware was uploaded **2026-12-03 20:28 UTC** after a successful
 HA Builder build (795,107-byte image). Its new running build and fresh
 measurements were verified, with selected sleep **30.0 minutes**, reason
 **`local accumulation hold`**. Existing ground snow explains this initial
-cautious hold; active accumulation is not established. The first scheduled
-30-minute wake is still being observed. See the
+cautious hold; active accumulation is not established. The automatic wake at
+**20:58:04.102 UTC** verified the same build, fresh **32.0866127 in** distance
+and **3.424 V**, retained **30-minute local hold**, and maintenance off. See the
 [adaptive sleep record](../docs/adaptive-sleep-2026-12.md).
 
 ## UI template helper options
@@ -33,10 +34,16 @@ existing entry metadata. Availability belongs under
 `additional_options.availability` (HA 2026.12).
 
 The distance source already reports **inches**. Snow depth keeps the existing
-36-inch baseline, nearest 0.5-inch rounding (Jinja common/ties-to-even), and
+**uncalibrated default 36-inch baseline**, nearest 0.5-inch rounding (Jinja common/ties-to-even), and
 zero floor. Pass-through helpers preserve their source's numeric measurement.
 Every helper retains its device association, unit, device class, and
 `measurement` state class.
+
+The displayed **4.0 in** is a calculation, not verified physical snow depth:
+James measured **6.5 in directly under the sensor** on December 3.
+Calibration is being implemented separately in worktree
+`snow-calibration-20261203`; the adaptive deployment does not establish
+absolute depth accuracy.
 
 Availability requires a finite numeric source and a valid `last_reported`.
 The live freshness limit is the device's selected sleep minutes plus

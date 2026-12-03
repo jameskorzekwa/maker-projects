@@ -28,8 +28,25 @@ At **20:28:48.533 UTC**, the device reported next sleep **30.0 minutes** and
 reason **`local accumulation hold`**. Existing ground snow triggers the
 initial cautious hold; this is not evidence of active accumulation. A clean
 disconnect followed at **20:28:49.519 UTC**, approximately **2.57 seconds
-connected**, not a measurement of the whole awake period. Observation of the
-first scheduled 30-minute wake is still pending.
+connected**, not a measurement of the whole awake period.
+
+**Automatic wake verified:** the native API connected at
+**20:58:04.102 UTC**, confirming the same **13:20:07 -0700** build.
+Fresh raw distance was **32.0866127 in** at **20:58:06 UTC** and voltage
+**3.424 V**. The device again selected **30 minutes**, reason
+**`local accumulation hold`**, with maintenance off, demonstrating the hold
+persisted through deep sleep. Clean disconnect occurred at
+**20:58:10.577 UTC**, about **6.5 seconds connected**, not total awake time.
+The preceding disconnect-to-connect interval was approximately **29 minutes
+15 seconds** despite a configured 30-minute sleep; ESP32 sleep-timer drift
+must be allowed for, rather than claiming an exact 30-minute observed interval.
+
+**Calibration follow-up:** the display remained **4.0 in**, calculated from
+the **uncalibrated default 36-inch baseline**. James reports **6.5 in actual
+snow directly under the sensor**. These readings verify fresh telemetry and
+the configured calculation, not accurate physical depth. Calibration is being
+implemented separately in worktree `snow-calibration-20261203`; no calibration
+change is part of this adaptive deployment record.
 
 Both CI jobs passed on [PR #55](https://github.com/jameskorzekwa/maker-projects/pull/55);
 the PR remains unmerged. After correcting the diagnostic entity ID, all
@@ -84,7 +101,8 @@ coverage do not establish the age of the underlying weather model.
 
 [`sleep_policy.h`](../esphome/sleep_policy.h) consumes one valid filtered
 distance per wake, in inches, before HA's nearest-half-inch display rounding.
-Snow is present when `36.0 - distance >= 0.5`. The valid range is strictly
+Snow is present when `36.0 - distance >= 0.5`, using the uncalibrated default
+baseline pending the separate calibration follow-up. The valid range is strictly
 greater than 300 mm and strictly less than 5000 mm.
 
 The saved distance reference is retained between small increases in snow
@@ -152,8 +170,8 @@ registration are verified. All four helper payloads now use this confirmed
 diagnostic ID and have been applied live, replacing the fixed-25-minute
 recovery helper options.
 
-The remaining deployment observation is the first scheduled 30-minute wake
-completing an adaptive sleep/wake cycle. Live template rendering and helper
+The first scheduled automatic wake completed an observed adaptive sleep/wake
+cycle. Live template rendering and helper
 application do not independently exercise scheduled minute-boundary
 expiration/recovery; that remains an integration-test limit.
 No measured battery-life improvement is claimed.
