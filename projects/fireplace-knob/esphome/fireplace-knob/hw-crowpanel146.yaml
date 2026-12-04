@@ -466,6 +466,9 @@ sensor:
   - platform: rotary_encoder
     id: knob
     internal: true
+    # This encoder has a detent every half quadrature cycle (2 edges). The
+    # default resolution 1 counts whole cycles, so it took two clicks per step.
+    resolution: 2
     pin_a:
       number: GPIO45
       ignore_strapping_warning: true

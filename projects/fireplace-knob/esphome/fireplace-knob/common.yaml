@@ -652,7 +652,13 @@ script:
               if (id(mode_sel) == 0) {                 // Manual: flame height
                 id(adjust_flame)->execute(dir);
               } else {
-                float t = id(setpoint) + dir * ${temp_step};
+                // Whole steps only: a set point off the step grid (e.g. 70.5
+                // set elsewhere) first moves to the next step in the turn's
+                // direction, then one step per click.
+                const float step = ${temp_step};
+                const float sp = id(setpoint);
+                float t = (dir > 0 ? ceilf(sp / step - 0.01f) : floorf(sp / step + 0.01f)) * step;
+                if (fabsf(t - sp) < 0.01f) t = sp + dir * step;
                 id(setpoint) = std::min((float) ${temp_max}, std::max((float) ${temp_min}, t));
                 id(temp_pending) = true;
                 id(send_temp)->execute();
