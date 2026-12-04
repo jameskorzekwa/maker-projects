@@ -12,8 +12,8 @@ substitutions:
   flame_number: number.basement_fireplace_flame_height
   fan_number: number.basement_fireplace_fan_speed
   light_switch: switch.basement_fireplace_light
-  temp_step: "0.5"
-  temp_format: "%.1f"
+  temp_step: "1.0"
+  temp_format: "%.0f"
 
 packages:
   common: !include fireplace-knob/common.yaml

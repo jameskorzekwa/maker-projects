@@ -93,7 +93,7 @@ component, and this interface does not use touch.
 | `esphome/fireplace-knob/ui-480.yaml` / `ui-240.yaml` | Fonts and LVGL pages for 480×480 (CrowPanel 2.1") and 240×240 (M5Stack Dial). Same widget ids. |
 | `esphome/fireplace-dial-living-room.yaml` | Living room on the **M5Stack Dial v1.1** (same entities as the CrowPanel knob). |
 | `esphome/fireplace-knob-living-room.yaml` | Living room: `proflame_connect_wifi` entities (`switch.living_room_fireplace`, `climate.living_room_fireplace_mode`, `number.living_room_fireplace_flame_height`, `number.living_room_fireplace_fan_speed`, `switch.living_room_fireplace_light`). |
-| `esphome/fireplace-knob-basement.yaml` | Basement: ESP32 X0A controller entities (`*.basement_fireplace_*`), 0.5° steps. Not deployed. |
+| `esphome/fireplace-knob-basement.yaml` | Basement: ESP32 X0A controller entities (`*.basement_fireplace_*`), 1° steps, CrowPanel 1.46. |
 
 `base.yaml` sits in a subdirectory so the Device Builder does not list it as a
 device. Credentials come from Device Builder `secrets.yaml`:
@@ -153,6 +153,7 @@ over USB.
 | Date | Change |
 | --- | --- |
 | 2026-11-07 | Initial firmware for the living-room fireplace, flashed over USB and adopted in HA ("Allow actions" enabled). |
+| 2026-12-03 | Basement CrowPanel 1.46: one step per knob click. Its encoder clicks every half quadrature cycle, and ESPHome's default `resolution: 1` counted only whole cycles, so two clicks made one step. `hw-crowpanel146.yaml` now sets `resolution: 2`. Basement set point now moves in whole 1° steps like the living room (was 0.5°); a set point left between whole degrees snaps to the next whole degree on the first click. |
 | 2026-12-01 | Turn-to-open fix: the 2026-11-20 settle window slid forward with every click, so a steady turn (or turns with short pauses) was swallowed and never changed the value. Now only the opening click (plus clicks within a fixed 150 ms of it) is ignored; every later click changes the set point/flame. |
 | 2026-11-20 | Turning on Sleep/Main only opens Set Point: the opening burst of clicks (until a 0.5 s pause, `turn_settle_ms`) changes nothing, so the current value is seen first. |
 | 2026-11-20 | Sleep screen shows the set point line (same text and place as on Main) under the room temperature; Dial charging bolt moved below it. |
