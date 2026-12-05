@@ -51,6 +51,16 @@ first valid batch; the median continues processing until sleep. Maintenance
 reports no faster than 30 seconds, normally within one additional 1.25s batch.
 Periodic reports do not extend normal sleep grace on maintenance exit.
 
+The production YAML wiring guard requires Python 3 and PyYAML:
+
+```sh
+python3 -m unittest discover -s projects/snow-depth-sensor/esphome/tests -p 'test_*.py' -v
+```
+
+It rejects a gate before the median, altered five-sample batching or sampling
+cadence, and a disconnected policy gate. It reads only the committed YAML;
+`!secret` references are treated as strings, never resolved.
+
 ## Adaptive policy and HA interface
 
 The node imports numeric
