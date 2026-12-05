@@ -12,6 +12,7 @@ class WakePolicy {
   static constexpr uint32_t CONNECTED_GRACE_MS = 5000;
   static constexpr uint32_t TELEMETRY_GRACE_MS = 1500;
   static constexpr uint32_t MAX_WAKE_MS = 30000;
+  static constexpr uint32_t MAINTENANCE_BATTERY_MS = 30000;
 
   void start(uint32_t now) {
     *this = WakePolicy{};
@@ -33,10 +34,18 @@ class WakePolicy {
     distance_ready_ = true;
     last_telemetry_at_ = now;
   }
+  bool accept_battery(uint32_t now, bool maintenance) const {
+    return started_ && (!battery_ready_ ||
+           (maintenance && elapsed(now, last_battery_at_) >= MAINTENANCE_BATTERY_MS));
+  }
   void battery_published(uint32_t now, bool valid) {
-    if (!valid || battery_ready_) return;
-    battery_ready_ = true;
-    last_telemetry_at_ = now;
+    if (!valid) return;
+    last_battery_at_ = now;
+    // Maintenance reports must not reset normal readiness or transmit grace.
+    if (!battery_ready_) {
+      battery_ready_ = true;
+      last_telemetry_at_ = now;
+    }
   }
   bool battery_ready() const { return battery_ready_; }
   void observe_connection(uint32_t now, bool connected) {
@@ -77,6 +86,7 @@ class WakePolicy {
   uint32_t sensor_started_at_{0};
   uint32_t connected_at_{0};
   uint32_t last_telemetry_at_{0};
+  uint32_t last_battery_at_{0};
   uint32_t recovery_at_{0};
 };
 

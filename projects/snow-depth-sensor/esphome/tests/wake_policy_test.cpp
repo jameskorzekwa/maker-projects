@@ -19,6 +19,53 @@ int main() {
   WakePolicy idle;
   assert(!idle.should_sleep(60000, false));
   assert(!idle.accept_distance(60000, 1000));
+  assert(!idle.accept_battery(60000, true));
+
+  // First filtered battery batch is immediate in either mode, even after a
+  // failed batch. Normal mode never publishes a second batch in the same boot.
+  for (bool maintenance : {false, true}) {
+    WakePolicy battery;
+    battery.start(0);
+    assert(battery.accept_battery(1250, maintenance));
+    battery.battery_published(1250, false);
+    assert(!battery.battery_ready());
+    assert(battery.accept_battery(2500, maintenance));
+    battery.battery_published(2500, true);
+    assert(battery.battery_ready());
+    assert(!battery.accept_battery(3750, maintenance));
+    assert(!battery.accept_battery(32500, false));
+    assert(!battery.accept_battery(3600000, false));
+    assert(!battery.accept_battery(32499, true));
+    assert(battery.accept_battery(32500, true));
+    battery.battery_published(32500, true);
+    assert(!battery.accept_battery(33750, true));
+    assert(!battery.accept_battery(62499, true));
+    assert(battery.accept_battery(62500, true));
+  }
+
+  // Entry doesn't replay cached voltage or reset the reporting clock. Exit
+  // immediately restores normal readiness, including after a long awake hold.
+  WakePolicy maintenance;
+  maintenance.start(0);
+  maintenance.observe_connection(200, true);
+  maintenance.battery_published(1250, true);
+  maintenance.distance_published(3800);
+  assert(!maintenance.accept_battery(5000, true));
+  assert(!maintenance.should_sleep(60000, true));
+  assert(maintenance.accept_battery(60000, true));
+  maintenance.battery_published(60000, true);
+  assert(maintenance.should_sleep(60000, false));
+  assert(maintenance.battery_ready());
+  assert(!maintenance.accept_battery(60001, false));
+  assert(!maintenance.accept_battery(89999, true));  // quick off/on
+  assert(maintenance.accept_battery(90000, true));
+  assert(!maintenance.accept_battery(3600000, false));
+  assert(maintenance.accept_battery(3600000, true));  // long off/on
+  maintenance.battery_published(3600000, false);
+  assert(maintenance.accept_battery(3601250, true));  // invalid doesn't defer retry
+  maintenance.start(3602000);  // next wake starts a new first-batch allowance
+  assert(!maintenance.battery_ready());
+  assert(maintenance.accept_battery(3603250, false));
 
   WakePolicy p;
   p.start(100);
@@ -97,6 +144,10 @@ int main() {
   assert(p.accept_distance(base + 3000, 1000));
   assert(!p.should_sleep(base + 29999, false));
   assert(p.should_sleep(base + 30000, false));
+  p.battery_published(base + 1250, true);
+  assert(!p.accept_battery(base + 31249, true));
+  assert(p.accept_battery(base + 31250, true));
+  assert(!p.accept_battery(base + 31250, false));
 
   std::cout << "wake policy regressions passed\n";
 }

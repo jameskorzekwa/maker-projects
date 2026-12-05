@@ -191,3 +191,28 @@ quiescent load or establish why solar failed to replenish it. Next validation:
 confirm a full charge, return to the original outdoor mounting without changing
 calibration, and observe normal operation from that known starting point.
 No new firmware policy or battery-life claim is justified by the current data.
+
+## Maintenance voltage reporting defect — December 5
+
+Maintenance was enabled around 19:00 UTC with the last voltage at 3.84 V.
+At 19:05 UTC an HA replay repeated the exact old measurement. Source inspection
+identified a separate telemetry defect: the ADC filter discarded every sample
+after the first valid filtered batch of the boot, even while the persistent
+maintenance switch held the controller awake.
+
+The prepared fix gates reports after the five-sample median instead. Normal
+wakes retain one battery report; maintenance permits another fresh filtered
+report every 30 seconds (plus up to one 1.25-second batch). Exit retains normal
+readiness/deadline behavior. The maintenance switch remains explicit and
+persistent; no USB detection or charge-triggered awake policy is added.
+Adaptive sleep and persistent calibration are unchanged. Deployment and live
+verification must be recorded separately; this is not a fix for the recurring
+power/wake outage.
+
+The battery timestamp helper uses HA `last_reported`, which is **receipt time,
+not an acquisition timestamp**. Reconnection/replay can move it forward without
+new ADC acquisition; the 19:05 replay is not fresh voltage evidence. Earlier
+descriptions of helper timestamp updates establish receipt only unless tied
+to an independently observed new boot or acquisition. CHRG indicates the
+charger's status output, not measured net current into the battery; neither
+CHRG nor these voltage samples prove net charging or full capacity.

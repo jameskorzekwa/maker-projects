@@ -413,15 +413,17 @@ sensor:
     update_interval: 250ms
     accuracy_decimals: 2
     filters:
-      # Stop processing after the first fresh, filtered batch this boot.
-      - lambda: |-
-          if (snow::policy().battery_ready()) return {};
-          return x;
       - multiply: 2.0
       - median:
           window_size: 5
           send_every: 5
           send_first_at: 5
+      # Gate reports AFTER the median: every output uses five recent samples,
+      # including after maintenance toggles. Normal mode reports only once;
+      # maintenance reports at most every 30s (plus up to one 1.25s batch).
+      - lambda: |-
+          if (!snow::policy().accept_battery(millis(), id(ota_mode_switch).state)) return {};
+          return x;
     on_value:
       then:
         - lambda: snow::policy().battery_published(millis(), std::isfinite(x));
