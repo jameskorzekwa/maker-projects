@@ -147,3 +147,47 @@ three-minute native-API observer never connected, and HA still had no reports
 newer than 12:27 UTC at 18:03. Unlike the prior power cycle, this attempt did
 not produce verified recovery. The next owner-only check is the power board's
 OUTPUT ON indicator before any further switch/button/wiring changes.
+
+## USB charging recovery and confirmed pack
+
+James moved the assembly indoors and connected the **solar board's USB-C
+charging input**, not the ATOM USB port. He confirmed the batteries were already
+warm and the solar panel was disconnected. At 18:34:09 UTC HA received a fresh
+3.332 V report, with `power-on event` / wakeup cause 0. Charging became `on`;
+the last-reported percentage helper updated to **2%**, and its timestamp moved
+to **2026-12-05T18:34:09+00:00**. This verifies a new live update through both
+helpers, not just their static configuration.
+
+The node acquired no valid distance indoors and selected **180 minutes /
+`missing distance`**, with maintenance off. Its calibration record and
+38.5866165 in baseline remained intact. No indoor recalibration was performed.
+Do not interpret missing indoor range as a new confirmed sensor fault, or
+indoor range as outdoor snow depth. The three-hour interval means charging
+telemetry is intermittent, not a continuous battery monitor.
+
+A privately inspected purchase invoice identifies **EEMB LP505597LC
+(3100 mAh)**. James confirmed these are the two installed cells and that their
+positive leads are joined together and negative leads joined together
+(parallel). [EEMB's product page](https://eemb.com/product-160) identifies this
+as a **3.7 V, 3100 mAh low-temperature lithium-polymer pouch cell**, not an
+18650. Combined nominal rating is 3.7 V / 6200 mAh; usable capacity, protection,
+cell balance and model-specific charging-temperature limits remain unverified;
+the actual wiring has not been inspected.
+The invoice and private contact/payment details are not committed.
+
+A history query with an explicit end time found no confirmed full-charge
+starting point in the retained data. After the December 3 wiring repair,
+recorded daily maxima were 3.430 V (Dec 3), 3.372 V (Dec 4) and 3.664 V
+(Dec 5 through approximately 18:48 UTC, including charging startup).
+No charge-complete `on` report appeared in the captured history. Sparse/deep-sleep telemetry can
+miss full-charge intervals, and the ADC is not independently calibrated:
+this is **absence of confirmed full charge**, not proof charging never
+completed. Earlier pre-repair low readings are not used as a trustworthy
+capacity/discharge baseline.
+
+USB charging restored power/reporting where the switch cycle alone had not.
+That strongly supports a supply/charge limitation, but does not measure the
+quiescent load or establish why solar failed to replenish it. Next validation:
+confirm a full charge, return to the original outdoor mounting without changing
+calibration, and observe normal operation from that known starting point.
+No new firmware policy or battery-life claim is justified by the current data.

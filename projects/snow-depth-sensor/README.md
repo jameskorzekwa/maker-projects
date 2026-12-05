@@ -1,12 +1,15 @@
 # Solar Snow Depth Sensor
 
-This project measures the distance from a fixed outdoor mount to the snow surface and reports the calculated snow depth to Home Assistant through ESPHome. The build uses an M5Stack ATOM Echo, a MaxBotix MB7389 ultrasonic sensor behind a GPIO-switched load switch, a CN3791/CN5305 MPPT solar manager with an always-on 3.3 V output, an 18650 cell in the board's onboard holder, and battery/charge telemetry read from the board's VBAT/CHRG/DONE monitoring header via reclaimed ATOM audio pins.
+This project measures the distance from a fixed outdoor mount to the snow surface and reports the calculated snow depth to Home Assistant through ESPHome. The build uses an M5Stack ATOM Echo, a MaxBotix MB7389 ultrasonic sensor behind a GPIO-switched load switch, a CN3791/CN5305 MPPT solar manager, two EEMB LP505597LC lithium-polymer cells in parallel, and battery/charge telemetry read from the board's VBAT/CHRG/DONE monitoring header via reclaimed ATOM audio pins.
 
 The July build was bench-verified; final mounting/calibration status has not
 been reverified. On 2026-11-19 James reported that solar charging cannot keep
 up with consumption, and confirmed replacing the original cell with **two
-3,100 mAh cold-tolerant batteries**. Exact model, topology, charge-temperature
-limits, and usable capacity remain unverified.
+3,100 mAh cold-tolerant batteries**. On December 5 he confirmed the model as
+**EEMB LP505597LC** and the wiring as **parallel**: 3.7 V nominal and
+6,200 mAh nominal total. Charge-temperature limits, wiring protection and
+actual usable capacity remain unverified; actual wiring has not been inspected.
+These are pouch cells, not 18650s.
 
 **Recovery, 2026-12-03:** James repaired a disconnected main-board power wire.
 After outdoor placement/power-cycling, HA received a fresh **32.2047-inch
@@ -68,8 +71,8 @@ freshness, the six-hour blind window, and outstanding live verification.
 | Distance sensor | MaxBotix MB7389-100 installed and verified 2026-07-22 (true-TTL serial confirmed; 10k + 2×10k-series divider to GPIO32) |
 | Sensor power | Pololu #2810 load switch on GPIO26; sensor fully off during deep sleep |
 | Power manager | CN3791/CN5305 MPPT solar manager board: always-on 3.3 V to the ATOM, 5 V rail for the sensor (rewire documented 2026-07-23) |
-| Battery | Two 3,100 mAh cold-tolerant batteries, owner-confirmed 2026-11-19. Model and wiring not yet verified; 6,200 mAh nominal only if parallel. Original UltraFire cell retired. |
-| Battery telemetry | Board VBAT header → 100k/100k divider → GPIO33 ADC. HA shows a [last-reported percentage estimate](docs/battery-estimate-2026-12.md) with a companion reading timestamp; it is not calibrated or live SOC and remains visible during outages. The unused firmware percentage output remains unknown and is hidden from auto-populated dashboards. Last overnight voltage was 2.898 V, displayed as **0% last reported**, before the [recurring outage](docs/wake-outage-2026-12-04.md); device recovery is not yet verified. |
+| Battery | Two EEMB LP505597LC 3.7 V/3,100 mAh low-temperature lithium-polymer pouch cells in parallel, model and topology owner-confirmed 2026-12-05. 6,200 mAh nominal, not measured usable capacity. Original UltraFire cell retired. |
+| Battery telemetry | Board VBAT header → 100k/100k divider → GPIO33 ADC. HA shows a [last-reported percentage estimate](docs/battery-estimate-2026-12.md) with a companion reading timestamp; it is not calibrated or live SOC and remains visible during outages. The unused firmware percentage output remains unknown and is hidden from auto-populated dashboards. Indoor USB charging through the solar board restored reporting at **18:34 UTC December 5**, with **3.332 V / 2%** and reading time **18:34:09 UTC**. Full charge and normal outdoor wakes remain unverified; see the [outage and recovery record](docs/wake-outage-2026-12-04.md). |
 | Charge telemetry | CHRG → GPIO19 (charging binary sensor); DONE → GPIO22 feeding a per-wake **latch** ("Charge Complete" = DONE asserted at any point in the wake window — defeats the load-sag sampling problem) |
 | Solar panel | NEWCONNY YXC-001, two 5 V/8 W panels; wired directly to the solar terminals (MPPT DIP at the 5 V setting) |
 | Firmware | Adaptive PR #55 merged (`7388387`). Calibration OTA succeeded 21:27–21:28 UTC; fixed local and HA builds passed, review approved. Calibration PR #56 published but unmerged; CI verification pending. No measured battery-life gain yet. |
@@ -80,7 +83,7 @@ freshness, the six-hour blind window, and outstanding live verification.
 ```mermaid
 flowchart LR
     PANEL[5 V solar panel assembly] -->|solar terminals, MPPT DIP 5 V| PM[WatangTech MPPT solar manager]
-    BATT[18650 cell in onboard holder] --- PM
+    BATT[Two LP505597LC cells in parallel] --- PM
     PM -->|always-on 3.3 V header| ATOM[M5Stack ATOM Echo 3.3 V pin]
     PM -->|5 V header| SW[Pololu 2810 load switch]
     PM -->|VBAT via 100k/100k divider| ATOM
@@ -99,7 +102,7 @@ flowchart LR
 | MaxBotix MB7389-100 (HRXL-MaxSonar-WRMT) | 1 | Distance sensor: 300–5000 mm, 1 mm resolution, temperature-compensated, 3/4-in NPS housing | [MaxBotix](https://maxbotix.com/products/mb7389) |
 | Pololu Mini MOSFET Slide Switch LV (#2810) | 1 | GPIO26-controlled sensor power switch (slide switch stays OFF) | [Pololu](https://www.pololu.com/product/2810) |
 | WatangTech MPPT solar manager board (CN3791/CN5305) | 1 | Solar/USB-C charging plus always-on 5 V/2A and 3.3 V/1A outputs | [Amazon](https://a.co/d/08eKKVoD) |
-| Cold-tolerant batteries, 3,100 mAh each (model unconfirmed) | 2 | Replaced the original UltraFire; owner-confirmed 2026-11-19. Existing hardware, not a new purchase recommendation. Verify topology and charge-temperature specification. | Owner report |
+| EEMB LP505597LC, 3.7 V/3,100 mAh low-temperature Li-polymer pouch cells | 2 | Existing parallel pair, owner-confirmed 2026-12-05 and matched to purchase invoice. Charge-temperature specification and protection remain to be verified. | [Manufacturer](https://eemb.com/product-160) |
 | NEWCONNY YXC-001 panel assembly | 1 set | Two 5 V/8 W panels | [Amazon](https://www.amazon.com/dp/B0DZC69ZHL) |
 | 10 kΩ resistors ×3 (one series + two in series as the 20 kΩ shunt) | 3 | 5 V→3.3 V serial divider | |
 | 100 µF electrolytic + 0.1 µF ceramic | 1 each | Sensor supply decoupling at the sensor pins | |
@@ -117,7 +120,7 @@ Full step-by-step wiring lives in the two guides above. The short version:
 | ATOM GPIO26 | Pololu #2810 `ON` pin | 100 kΩ pulldown to GND; sensor off during sleep |
 | Pololu `VOUT` | MB7389 pin 6 (V+) | 100 µF + 0.1 µF across pins 6/7 at the sensor |
 | MB7389 pin 5 | 10 kΩ → GPIO32, 20 kΩ → GND | TTL serial, idle high, 9600 8-N-1 |
-| 18650 cell | MPPT board onboard holder | Negative first, observe polarity; PH-2P socket unused |
+| Parallel LP505597LC pair | MPPT battery input | Owner confirms parallel; exact connector/termination and protection were not inspected. The old onboard-18650-holder description is historical, not current wiring guidance. |
 | Panel + / − | MPPT board solar terminals | Direct connection; MPPT DIP at the 5 V setting |
 | MPPT `VBAT` | 100k → junction → GPIO33; junction → 100k → GND | Battery voltage ADC (×2 in firmware) |
 | MPPT `CHRG` | 10 kΩ → GPIO19 | Charging status, active low, internal pull-up |
