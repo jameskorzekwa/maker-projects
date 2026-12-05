@@ -58,7 +58,7 @@ and **3.424 V**, retained **30-minute local hold**, and maintenance off. See the
 ## UI template helper options
 
 `helper-options.json` maps existing HA config-entry IDs to desired sensor
-options-flow inputs, in order: Snow Depth, Distance, Voltage, Battery. It is
+options-flow inputs, in order: Snow Depth, Distance, Voltage, Estimated Battery. It is
 not YAML integration configuration or a `.storage` replacement. Use each
 object with the corresponding existing helper's options flow; preserve other
 existing entry metadata. Availability belongs under
@@ -70,6 +70,14 @@ recomputing it against a fixed baseline in HA. Pass-through helpers preserve
 their source's numeric measurement.
 Every helper retains its device association, unit, device class, and
 `measurement` state class.
+
+Since December 5, the battery helper derives a coarse percentage from **raw
+voltage**, not the firmware's intentionally unknown percentage output. Its
+entity-registry display name is **Snow Sensor Battery (estimated)**; the
+entity ID is unchanged. See the [estimate policy and deployment evidence](../docs/battery-estimate-2026-12.md).
+This is not calibrated state of charge. Voltages outside 2.0–4.5 V are rejected;
+valid but expired readings remain unavailable. The earlier unavailable
+percentages documented below are historical, not the current computation policy.
 
 The earlier displayed **4.0 in** was a calculation, not verified physical snow depth:
 James measured **6.5 in directly under the sensor** on December 3.

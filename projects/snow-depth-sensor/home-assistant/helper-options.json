@@ -30,13 +30,13 @@
     }
   },
   "01KXEXC2R9D8Q8JBMM3Z7S335S": {
-    "state": "{% set value = states('sensor.front_yard_snow_depth_sensor_snow_sensor_battery') %}\n{{ value | float if is_number(value) else none }}",
+    "state": "{# Coarse voltage heuristic, NOT validated state of charge; see docs/battery-estimate-2026-12.md #}\n{% set value = states('sensor.front_yard_snow_depth_sensor_snow_sensor_battery_voltage') %}\n{% set v = value | float(0) if is_number(value) else none %}\n{% if v is none or v < 2.0 or v > 4.5 %}{{ none }}\n{% elif v <= 3.3 %}0\n{% elif v >= 4.2 %}100\n{% else %}\n{% set points = [[3.3, 0], [3.5, 10], [3.7, 30], [3.8, 50], [3.9, 70], [4.05, 90], [4.2, 100]] %}\n{% set ns = namespace(pct=none) %}\n{% for i in range(points | length - 1) %}{% set lo = points[i] %}{% set hi = points[i + 1] %}{% if ns.pct is none and v <= hi[0] %}{% set ns.pct = lo[1] + (v - lo[0]) * (hi[1] - lo[1]) / (hi[0] - lo[0]) %}{% endif %}{% endfor %}\n{{ ns.pct | round(0) | int }}\n{% endif %}",
     "unit_of_measurement": "%",
     "device_class": "battery",
     "state_class": "measurement",
     "device_id": "c0a5346232e98b8a2866e35e4b81602a",
     "additional_options": {
-      "availability": "{% set source = states['sensor.front_yard_snow_depth_sensor_snow_sensor_battery'] %}\n{% if source is defined and source is not none and is_number(source.state) and source.last_reported is defined %}\n{% set reported = as_timestamp(source.last_reported, none) %}\n{% set sleep = states('sensor.front_yard_snow_depth_sensor_snow_sensor_next_sleep_minutes') | float(0) %}\n{% set max_age = (sleep * 60 + 900) if sleep in [30, 60, 180, 360] else 1500 %}\n{{ reported is not none and 0 <= as_timestamp(now()) - reported <= max_age }}\n{% else %}{{ false }}{% endif %}"
+      "availability": "{% set source = states['sensor.front_yard_snow_depth_sensor_snow_sensor_battery_voltage'] %}\n{% if source is defined and source is not none and is_number(source.state) and 2.0 <= source.state | float(0) <= 4.5 and source.last_reported is defined %}\n{% set reported = as_timestamp(source.last_reported, none) %}\n{% set sleep = states('sensor.front_yard_snow_depth_sensor_snow_sensor_next_sleep_minutes') | float(0) %}\n{% set max_age = (sleep * 60 + 900) if sleep in [30, 60, 180, 360] else 1500 %}\n{{ reported is not none and 0 <= as_timestamp(now()) - reported <= max_age }}\n{% else %}{{ false }}{% endif %}"
     }
   }
 }
