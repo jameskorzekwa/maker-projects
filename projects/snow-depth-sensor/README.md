@@ -16,6 +16,10 @@ new baseline calibration. The stale-value helper bug was also corrected:
 missing or expired input now shows unavailable rather than indefinitely
 holding zero snow or 99% battery. See the
 [December recovery record](docs/recovery-2026-12.md).
+The December 5 owner correction now makes the explicitly labeled
+[last-reported battery estimate](docs/battery-estimate-2026-12.md) an exception:
+its retained value and report time remain visible during an outage while HA
+retains the numeric source. Snow, distance and voltage still expire.
 
 **Deployed with owner approval, 2026-11-19 21:48 UTC:** measurement-driven
 sleep retaining the 15-minute sleep interval. OTA and the running build identity
@@ -65,7 +69,7 @@ freshness, the six-hour blind window, and outstanding live verification.
 | Sensor power | Pololu #2810 load switch on GPIO26; sensor fully off during deep sleep |
 | Power manager | CN3791/CN5305 MPPT solar manager board: always-on 3.3 V to the ATOM, 5 V rail for the sensor (rewire documented 2026-07-23) |
 | Battery | Two 3,100 mAh cold-tolerant batteries, owner-confirmed 2026-11-19. Model and wiring not yet verified; 6,200 mAh nominal only if parallel. Original UltraFire cell retired. |
-| Battery telemetry | Board VBAT header → 100k/100k divider → GPIO33 ADC. Deployed firmware preserves the percentage entity but reports unknown pending pack-specific calibration; the HA percentage helper correctly shows unavailable. Fresh voltage verified at 3.406 V. |
+| Battery telemetry | Board VBAT header → 100k/100k divider → GPIO33 ADC. HA shows a [last-reported percentage estimate](docs/battery-estimate-2026-12.md) with a companion reading timestamp; it is not calibrated or live SOC and remains visible during outages. The unused firmware percentage output remains unknown and is hidden from auto-populated dashboards. Last overnight voltage was 2.898 V, displayed as **0% last reported**, before the [recurring outage](docs/wake-outage-2026-12-04.md); device recovery is not yet verified. |
 | Charge telemetry | CHRG → GPIO19 (charging binary sensor); DONE → GPIO22 feeding a per-wake **latch** ("Charge Complete" = DONE asserted at any point in the wake window — defeats the load-sag sampling problem) |
 | Solar panel | NEWCONNY YXC-001, two 5 V/8 W panels; wired directly to the solar terminals (MPPT DIP at the 5 V setting) |
 | Firmware | Adaptive PR #55 merged (`7388387`). Calibration OTA succeeded 21:27–21:28 UTC; fixed local and HA builds passed, review approved. Calibration PR #56 published but unmerged; CI verification pending. No measured battery-life gain yet. |

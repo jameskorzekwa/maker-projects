@@ -58,7 +58,7 @@ and **3.424 V**, retained **30-minute local hold**, and maintenance off. See the
 ## UI template helper options
 
 `helper-options.json` maps existing HA config-entry IDs to desired sensor
-options-flow inputs, in order: Snow Depth, Distance, Voltage, Battery. It is
+options-flow inputs, in order: Snow Depth, Distance, Voltage, Estimated Battery. It is
 not YAML integration configuration or a `.storage` replacement. Use each
 object with the corresponding existing helper's options flow; preserve other
 existing entry metadata. Availability belongs under
@@ -71,6 +71,19 @@ their source's numeric measurement.
 Every helper retains its device association, unit, device class, and
 `measurement` state class.
 
+Since December 5, the battery helper derives a coarse percentage from **raw
+voltage**, not the firmware's intentionally unknown percentage output. Its
+entity-registry display name is **Battery (last reported estimate)**; the
+entity ID is unchanged. See the [estimate policy and deployment evidence](../docs/battery-estimate-2026-12.md).
+This is not calibrated state of charge. Voltages outside 2.0–4.5 V are rejected.
+By owner decision the battery estimate is the **one exception to the freshness
+policy below**: it requires a valid, non-future `last_reported` but has no age
+limit, so a stale estimate stays visible. `battery-reading-time.json` defines
+the companion **Battery reading time** timestamp sensor, which shows that
+voltage's `last_reported` with the same availability. The initial December 5
+deployment, which expired stale estimates, is superseded. The earlier
+unavailable percentages documented below are historical.
+
 The earlier displayed **4.0 in** was a calculation, not verified physical snow depth:
 James measured **6.5 in directly under the sensor** on December 3.
 Known-depth calibration subsequently used fresh on-node capture after
@@ -78,8 +91,8 @@ acceptance, not a hard-coded 38.5-inch baseline from cached distance.
 The resulting 6.5-inch display matches the supplied reference; it is not an
 independent accuracy measurement.
 
-Availability requires a finite numeric source and a valid `last_reported`.
-The live freshness limit is the device's selected sleep minutes plus
+Snow depth, distance, and voltage availability requires a finite numeric
+source and a valid `last_reported`. Their live freshness limit is the device's selected sleep minutes plus
 15 minutes, inclusive: 45, 75, 195, or 375 minutes for selections of 30, 60,
 180, or 360. With missing/invalid diagnostics it falls back to **25 minutes**
 (1,500 seconds). It uses the device diagnostic, not forecast advice.
@@ -106,6 +119,12 @@ the visible transition can lag the cutoff until the next scheduled evaluation.
 `last_reported` tracks HA reports, not independently verified physical sampling.
 
 ## Local regression checks
+
+The battery exception depends on HA retaining the raw numeric voltage. No
+separate persisted cache is introduced: an HA restart or ESPHome reload during
+an outage may make the source and estimate unavailable. Report time is HA's
+`last_reported`, not an independent hardware acquisition timestamp; restart
+restoration was not tested on the live system.
 
 Requires Python 3, Jinja2 (tested with Jinja2 3.1.6), and PyYAML:
 

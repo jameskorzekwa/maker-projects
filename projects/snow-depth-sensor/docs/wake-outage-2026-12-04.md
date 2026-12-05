@@ -113,3 +113,37 @@ owner-guided measurement at a time). Do not infer a definitive battery fault
 or firmware hang from a successful reboot. Longer unattended monitoring can
 detect recurrence but cannot retroactively recover the missing electrical or
 reset evidence.
+
+## December 5 overnight recurrence
+
+After the owner's power cycle, normal hourly reports continued through
+12:27 UTC. Battery voltage declined through 3.396 V (05:33), 3.368 (06:32),
+3.340 (07:31), 3.296 (08:31), 3.244 (09:30), 3.176 (10:29), 3.088 (11:28)
+and **2.898 V (12:27)**. The 05:33 wake was also observed through native API:
+fresh distance 35.9448814 in, 2.5 in depth, timer cause 4, clean disconnect
+after 6.64 seconds connected.
+
+The last recorded wakeup cause at 12:27:38 remained 4; reset reason remained
+`exiting deep sleep mode`. No observed report identifies a watchdog or
+brownout reset. That does not exclude a later reset which never connected.
+Raw distance at the final report was 36.4566917 in with 2.0 in derived snow.
+The next interval remained 60 minutes. UniFi independently last saw the
+device at 12:28:27 UTC. At 17:24–17:25 UTC the native API was unreachable and
+no newer HA reports existed; the wrappers correctly expired at 13:43 UTC.
+
+This recurrence strongly supports a power limitation near the board guide's
+documented 2.9 V cutoff, rather than a timer that simply stops after a fixed
+number of cycles. **It does not establish actual cutoff operation, the reason
+for discharge, sleep current, ADC accuracy, or recovery hysteresis.**
+The historical board guide is not an independent measurement of this unit.
+James cannot measure voltage. Output-indicator status and the exact earlier
+power-cycle method have not yet been supplied. Do not claim a software or
+hardware root cause is proven; physical recovery remains necessary while the
+node cannot be reached.
+
+At approximately 18:00 UTC James tried another power cycle and confirmed he
+used the **solar-board power switch**, not the ESP32 reset button. A subsequent
+three-minute native-API observer never connected, and HA still had no reports
+newer than 12:27 UTC at 18:03. Unlike the prior power cycle, this attempt did
+not produce verified recovery. The next owner-only check is the power board's
+OUTPUT ON indicator before any further switch/button/wiring changes.
