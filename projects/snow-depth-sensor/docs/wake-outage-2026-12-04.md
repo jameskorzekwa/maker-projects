@@ -200,14 +200,14 @@ identified a separate telemetry defect: the ADC filter discarded every sample
 after the first valid filtered batch of the boot, even while the persistent
 maintenance switch held the controller awake.
 
-The prepared fix gates reports after the five-sample median instead. Normal
+The fix gates reports after the five-sample median instead. Normal
 wakes retain one battery report; maintenance permits another fresh filtered
 report every 30 seconds (plus up to one 1.25-second batch). Exit retains normal
 readiness/deadline behavior. The maintenance switch remains explicit and
 persistent; no USB detection or charge-triggered awake policy is added.
 Adaptive sleep and persistent calibration are unchanged. Deployment and live
-verification must be recorded separately; this is not a fix for the recurring
-power/wake outage.
+verification are recorded below; this is not a fix for the recurring power/wake
+outage.
 
 The battery timestamp helper uses HA `last_reported`, which is **receipt time,
 not an acquisition timestamp**. Reconnection/replay can move it forward without
@@ -216,3 +216,48 @@ descriptions of helper timestamp updates establish receipt only unless tied
 to an independently observed new boot or acquisition. CHRG indicates the
 charger's status output, not measured net current into the battery; neither
 CHRG nor these voltage samples prove net charging or full capacity.
+
+### Production deployment and live checkpoint — 19:18:50 UTC
+
+[PR #61](https://github.com/jameskorzekwa/maker-projects/pull/61) merged reviewed
+head `69d4049988da0e4fcab4ffbba3aa6c267edabb2f` as
+`8155714815bbd2256f5d76264dc953143c9dd692`. Production ESPHome **2026.11.2**
+compiled successfully, then OTA succeeded. The running build reported
+**2026-12-05 12:14:50 -0700**, config hash **`0x66957354`**. Production YAML
+matched the reviewed source exactly except for unchanged credentials;
+sleep/calibration headers were unchanged. The implementation passed three
+sanitizer suites, 51 HA tests, the YAML ordering guard, full compilation and
+both CI checks; review had no blockers. The PR #61 worktree was removed.
+
+The direct native API remained connected continuously from **19:15:50 to
+19:18:50 UTC on December 5**. Maintenance was true, charging true, charge
+complete false, and the retained baseline was **38.586616516 inches**. The
+reported reboot reason was **`Reboot request from esphome.ota`**.
+
+Six new periodic voltage reports were observed at 30-second spacing:
+
+| Time (UTC, December 5) | Voltage |
+| --- | --- |
+| 19:16:10 | 3.908 V |
+| 19:16:40 | 3.910 V |
+| 19:17:10 | 3.916 V |
+| 19:17:40 | 3.922 V |
+| 19:18:10 | 3.914 V |
+| 19:18:40 | 3.922 V |
+
+HA's last-reported battery helper was verified at **73%**, with reading time
+**2026-12-05T19:18:40+00:00**. Unlike the 19:05 replay, these were new periodic
+reports observed on the continuously connected native API. This verifies
+maintenance telemetry, not full charge, measured net battery current, capacity,
+or a repair of the outdoor wake outage.
+
+The earlier approximately **19:00 UTC boot**, after an owner power cycle,
+reported **`other watchdogs`**; it does not establish the exact reset cause.
+The existing preferences `0s` warning (coerced to `1ms`) predates this change
+and has no demonstrated link to that watchdog reset.
+
+**Maintenance remains ON for owner-approved indoor USB charging. It must be
+turned OFF before outdoor use.** This checkpoint records the completed
+deployment and observations; this documentation follow-up makes no additional
+firmware deployment or HA changes. Longer charging observation remains in
+progress separately.
