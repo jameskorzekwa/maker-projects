@@ -55,11 +55,12 @@ power cycle can erase the useful explanation of an earlier failure.
 An offline or entirely missed wake produces no diagnostic sample.
 The debug component adds a shutdown-source preference: each sleep compares
 the saved value and only writes NVS when it changes. Independent code review
-found no blocker; that small shutdown-path addition still needs live observation.
+found no blocker; the subsequent clean shutdown/timer wake was observed below.
+Long-term NVS-write behavior was not characterized.
 
 This change is instrumentation, **not a demonstrated fix**. Local ESPHome
 2026.11.2 compilation passed with dummy credentials (810,959-byte application).
-Deployment and subsequent automatic-wake evidence must be recorded separately.
+Deployment and subsequent automatic-wake evidence are recorded separately below.
 The incident must not be closed merely because an OTA or manual reboot succeeds.
 
 ## December 5 natural wake before diagnostic upload
@@ -87,7 +88,7 @@ Maintenance was switched off at 03:36:28 UTC. The node published 60 minutes /
 `forecast snow risk` and cleanly disconnected at 03:36:29.803 UTC (1.25 seconds
 after the read-only verifier connected; **not** total awake duration).
 The verifier did not subscribe to sensor states or satisfy the firmware's HA
-subscription gate. The subsequent natural timer wake remains to be observed.
+subscription gate. The subsequent natural timer wake is recorded below.
 
 ## Verified natural timer wake after deployment
 
