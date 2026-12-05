@@ -61,3 +61,30 @@ This change is instrumentation, **not a demonstrated fix**. Local ESPHome
 2026.11.2 compilation passed with dummy credentials (810,959-byte application).
 Deployment and subsequent automatic-wake evidence must be recorded separately.
 The incident must not be closed merely because an OTA or manual reboot succeeds.
+
+## December 5 natural wake before diagnostic upload
+
+At 03:35:55 UTC the original firmware reconnected on its selected 60-minute
+schedule, approximately 59m12s after its previous final report. The observation
+first caught the boot-time `unknown` state, **not** a valid measurement; the
+subsequent actual measurement at 03:35:56 was 36.2992134 in, voltage 3.458 V,
+and calibrated depth 2.5 in. Baseline and calibration result were unchanged.
+Maintenance was enabled at 03:35:55 for diagnostic OTA, after the natural
+wake, so this verifies a scheduled wake but not an uninterrupted return to
+sleep. Production diagnostic compilation also passed (810,951 bytes,
+build identity `2026-12-04 20:08:15 -0700`).
+
+## Diagnostic deployment
+
+OTA succeeded December 5 around 03:36 UTC. Native API `device_info` verified
+ESPHome 2026.11.2 and the exact build identity above. HA received wakeup cause
+0 and `software via esp_restart`, correctly identifying the OTA-induced
+software reboot, not a timer wake or the historical outage. Fresh distance was
+36.2992134 in, voltage 3.424 V; the same baseline, calibration record and 2.5 in
+depth survived.
+
+Maintenance was switched off at 03:36:28 UTC. The node published 60 minutes /
+`forecast snow risk` and cleanly disconnected at 03:36:29.803 UTC (1.25 seconds
+after the read-only verifier connected; **not** total awake duration).
+The verifier did not subscribe to sensor states or satisfy the firmware's HA
+subscription gate. The subsequent natural timer wake remains to be observed.
