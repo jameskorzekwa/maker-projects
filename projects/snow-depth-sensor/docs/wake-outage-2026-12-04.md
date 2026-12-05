@@ -187,9 +187,9 @@ capacity/discharge baseline.
 
 USB charging restored power/reporting where the switch cycle alone had not.
 That strongly supports a supply/charge limitation, but does not measure the
-quiescent load or establish why solar failed to replenish it. Next validation:
-confirm a full charge, return to the original outdoor mounting without changing
-calibration, and observe normal operation from that known starting point.
+quiescent load or establish why solar failed to replenish it. At this checkpoint,
+charger-DONE observation and return to the original outdoor mounting were still
+pending; the later checkpoint below records DONE and maintenance release.
 No new firmware policy or battery-life claim is justified by the current data.
 
 ## Maintenance voltage reporting defect — December 5
@@ -256,8 +256,40 @@ reported **`other watchdogs`**; it does not establish the exact reset cause.
 The existing preferences `0s` warning (coerced to `1ms`) predates this change
 and has no demonstrated link to that watchdog reset.
 
-**Maintenance remains ON for owner-approved indoor USB charging. It must be
-turned OFF before outdoor use.** This checkpoint records the completed
-deployment and observations; this documentation follow-up makes no additional
-firmware deployment or HA changes. Longer charging observation remains in
-progress separately.
+At 19:18:50, maintenance remained ON for owner-approved indoor USB charging.
+The later checkpoint below supersedes that status. This documentation follow-up
+makes no additional firmware deployment or HA changes.
+
+### Charger DONE and maintenance release — 23:35 UTC
+
+All times below are UTC on **December 5, 2026**. Longer awake observation
+showed **3.922 → 3.938 V during 19:19–19:39**, then **4.034–4.058 V during
+21:52–22:17**. The `charge_complete` latch first turned ON at
+**22:40:48.494767**. This verifies that the charger DONE signal was observed;
+it is **not calibrated true SOC, measured usable capacity, or an independent
+full-charge measurement**. At the 23:32 query maintenance and CHRG were still
+ON, voltage was **4.050 V**, and the helper estimated **90%**. Charging can
+top up after DONE has latched; DONE remaining ON does not mean charging stopped.
+
+Under the owner's selected autonomy, maintenance was turned OFF before outdoor
+use. HA briefly restarted around 23:32 (not initiated by the observing session);
+the initial release command was refused. Release was subsequently verified:
+maintenance **OFF at 23:35:28.685635**, **180-minute / `missing distance`**
+sleep selection at **23:35:28.686081**, and a clean native-API disconnect at
+**23:35:29.682043**. These establish release and disconnect, not a subsequent
+natural wake. The production build remained **12:14:50 -0700**, and the
+calibration remained **38.586616516 inches**.
+
+CHRG turned OFF at **23:34:45.957573**; DONE remained latched ON. The final
+voltage report was **3.998 V at 23:35:13**, with helper **83%** and reading
+timestamp **2026-12-05T23:35:13+00:00**. The decline after charging ended
+supports treating voltage-derived percentage as an uncalibrated estimate,
+not measured remaining capacity or proof of rapid capacity loss.
+
+HA snow/distance remained unavailable indoors. At **23:35:33**, the Weather
+endpoint returned **HTTP 200**, **`Cache-Control: no-store`**, and
+`{"depth":null,"unit":"in"}`. There is **no valid outdoor recovery claim**.
+Pending owner action is physical charger disconnection and remounting at the
+original position, guided one step at a time, followed by an actual fresh
+outdoor snow reading and natural wakes. Do not recalibrate for this return.
+The underlying supply/charging cause of the outage remains unproven.

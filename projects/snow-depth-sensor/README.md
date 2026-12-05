@@ -63,9 +63,18 @@ from **19:15:50–19:18:50 UTC** verified six fresh 30-second voltage reports
 (3.908–3.922 V), charging on, charge complete off, unchanged
 **38.586616516-inch** baseline, and HA battery helper **73%** with reading
 time **19:18:40 UTC**. This verifies telemetry, not full charge, net current
-or an outdoor wake fix. **Maintenance remains ON for approved indoor USB
-charging; turn it OFF before outdoor use.** See the
+or an outdoor wake fix. See the
 [deployment and observation checkpoint](docs/wake-outage-2026-12-04.md#production-deployment-and-live-checkpoint--191850-utc).
+
+**Final indoor checkpoint, 23:35 UTC December 5:** charger DONE first latched
+at **22:40:48 UTC**; this is not calibrated SOC or an independent capacity/full-charge
+measurement. Maintenance was verified **OFF at 23:35:28 UTC**, with
+**180-minute / `missing distance`** sleep selected and clean API disconnect.
+Build and calibration were unchanged. Final voltage was **3.998 V / 83% estimate**
+at **23:35:13 UTC**, after CHRG went off; DONE stayed latched ON.
+Charger unplug/remount and fresh outdoor snow/natural wakes remain pending;
+the Weather endpoint still returned null depth indoors. See the
+[final evidence and limits](docs/wake-outage-2026-12-04.md#charger-done-and-maintenance-release--2335-utc).
 
 ## Documentation
 
