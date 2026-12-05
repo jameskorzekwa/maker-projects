@@ -16,6 +16,7 @@ esphome:
             - deep_sleep.prevent: deep_sleep_control
       - lambda: |-
           snow::policy().start(millis());
+          id(wakeup_cause).publish_state(esp_sleep_get_wakeup_cause());
           snow::restore_calibration();
           snow::sleep_policy().baseline(snow::calibration().baseline());
           id(ground_baseline).publish_state(snow::calibration().baseline());
@@ -139,6 +140,13 @@ esp32:
 logger:
   level: WARN
   baud_rate: 0
+
+# Reset diagnostics remain available as entities with production WARN logging.
+# They describe the current boot, not the cause of an earlier power outage.
+# A missed/offline wake produces no sample. Debug saves a deduplicated shutdown
+# source preference on sleep; this adds an NVS comparison to the shutdown path.
+debug:
+  update_interval: 60s
 
 # Enable Home Assistant API
 api:
@@ -278,6 +286,10 @@ deep_sleep:
   sleep_duration: 180min
 
 text_sensor:
+  - platform: debug
+    reset_reason:
+      name: "Snow Sensor Reset Reason"
+      entity_category: diagnostic
   - platform: homeassistant
     id: calibration_request
     entity_id: input_text.snow_sensor_calibration_request
@@ -297,6 +309,13 @@ text_sensor:
     update_interval: never
 
 sensor:
+  - platform: template
+    name: "Snow Sensor Wakeup Cause"
+    id: wakeup_cause
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: never
+    force_update: true
   - platform: template
     name: "Snow Sensor Ground Baseline"
     id: ground_baseline

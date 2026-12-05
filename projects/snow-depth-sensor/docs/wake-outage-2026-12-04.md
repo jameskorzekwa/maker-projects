@@ -1,0 +1,63 @@
+# December 4 missed wakes — investigation open
+
+## Observed, not inferred
+
+- Merged/deployed calibration configuration and all three policy headers matched
+  `72b86df` on December 5 (credential lines excluded from the YAML comparison).
+- Normal three-hour wakes occurred December 4 at approximately 00:23, 03:20,
+  and 06:16 UTC. Reported voltage fell from 3.412 V at December 3 21:30 UTC
+  to 3.372, 3.256, and 3.118 V at those successive wakes.
+- Last raw distance report: December 4 06:16:55 UTC. UniFi independently
+  recorded the device last seen at 06:16:57 UTC. It did not merely lose the
+  derived snow-depth timestamp.
+- The displayed helper became unavailable at 09:32 UTC, correctly enforcing
+  the selected 180-minute interval plus 15-minute grace. The Weather app
+  intentionally hid that expired reading.
+- James confirmed the previously repaired main-board wire remained connected.
+  He power-cycled the device; fresh reporting returned December 5 02:36 UTC,
+  with voltage 3.478 V, distance 35.8661423 in, and calibrated snow depth 2.5 in.
+- The persisted baseline remained 38.5866165 in. The unrounded difference was
+  2.7204742 in, rounded to the configured half-inch resolution. James rechecked
+  directly beneath the sensor and confirmed approximately 2.5 in. No
+  recalibration was performed.
+- The recovered firmware selected 60 minutes, `forecast snow risk`, with
+  maintenance off. At 03:05 UTC the running Weather app's `/api/ha/snow`
+  returned HTTP 200, `Cache-Control: no-store`, `{"depth":2.5,"unit":"in"}`.
+- Charging history showed `off` after December 4 00:23 UTC; charge complete
+  remained `off`. No daytime wake telemetry exists, so these held states
+  cannot establish whether daytime charging occurred.
+
+## What the audit does and does not establish
+
+No confirmed sleep-timer arithmetic or policy defect was found. The ordinary
+awake deadline is bounded; interval conversion fits its integer widths.
+Calibration, accumulated-snow state, and maintenance behavior were inspected.
+Three sanitizer-enabled native policy suites and all 34 HA Python tests passed.
+
+Low voltage, a supply cutoff, a reset loop, or a firmware/driver stall remain
+hypotheses. The higher voltage after a power cycle does not by itself prove
+either a software hang or a depleted battery. No physical rail measurement,
+sleep-current measurement, or serial log from the failed period exists.
+The ADC's absolute accuracy is not independently established here.
+
+ESPHome's recovery safe mode is a potential weakness for a battery node:
+after repeated failed boots it can run the radio without the application's
+deep-sleep policy. This possibility is not evidence that safe mode occurred.
+No speculative voltage threshold or brownout-recovery policy is deployed.
+
+## Diagnostic-only change
+
+Add the standard ESPHome debug reset-reason entity and a numeric wakeup-cause
+entity, published once at boot (4 means timer wake on this ESP32). Preserve
+WARN logging, all sleep intervals, calibration, measurement acquisition, and
+maintenance controls. These diagnose **the current boot only**; a later
+power cycle can erase the useful explanation of an earlier failure.
+An offline or entirely missed wake produces no diagnostic sample.
+The debug component adds a shutdown-source preference: each sleep compares
+the saved value and only writes NVS when it changes. Independent code review
+found no blocker; that small shutdown-path addition still needs live observation.
+
+This change is instrumentation, **not a demonstrated fix**. Local ESPHome
+2026.11.2 compilation passed with dummy credentials (810,959-byte application).
+Deployment and subsequent automatic-wake evidence must be recorded separately.
+The incident must not be closed merely because an OTA or manual reboot succeeds.
