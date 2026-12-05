@@ -1,7 +1,8 @@
 # Estimated battery percentage (2026-12-05)
 
-The Home Assistant helper `01KXEXC2R9D8Q8JBMM3Z7S335S` (entity ID unchanged,
-`…_2`) now computes a battery percentage, labeled **Snow Sensor Battery
+The Home Assistant helper `01KXEXC2R9D8Q8JBMM3Z7S335S` retains entity ID
+`sensor.front_yard_snow_depth_sensor_snow_sensor_battery_2` and now computes
+a battery percentage, labeled **Snow Sensor Battery
 (estimated)**. The label is set separately in the entity registry. Firmware,
 calibration, and sleep behavior are unchanged.
 
@@ -61,6 +62,10 @@ decimal display precision were applied, preserving the original entity ID.
 The unused firmware percentage entity is hidden from auto-populated dashboards
 (`hidden_by: user`), not disabled or deleted; existing references and history
 are preserved. Explicit cards using it must select the estimated `_2` helper.
+The Weather dashboard's `snow-sensor` view was inspected: it did not reference
+either battery entity, so no cards there were rewritten. Other dashboards and
+automations were not exhaustively audited; their existing references were
+not changed.
 At 17:56:47 UTC the helper remained correctly **unavailable**: the latest raw
 voltage was 2.898 V from 12:27 UTC, far beyond its 75-minute freshness limit.
 Rendering that historical voltage computes 0%, but publishing it as current
