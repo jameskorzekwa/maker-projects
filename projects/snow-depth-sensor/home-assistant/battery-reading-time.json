@@ -1,0 +1,9 @@
+{
+  "name": "Battery reading time",
+  "state": "{% set source = states['sensor.front_yard_snow_depth_sensor_snow_sensor_battery_voltage'] %}\n{{ source.last_reported.isoformat() if source is defined and source is not none and source.last_reported is defined and as_timestamp(source.last_reported, none) is not none else none }}",
+  "device_class": "timestamp",
+  "device_id": "c0a5346232e98b8a2866e35e4b81602a",
+  "additional_options": {
+    "availability": "{% set source = states['sensor.front_yard_snow_depth_sensor_snow_sensor_battery_voltage'] %}\n{% if source is defined and source is not none and is_number(source.state) and 2.0 <= source.state | float(0) <= 4.5 and source.last_reported is defined %}\n{% set reported = as_timestamp(source.last_reported, none) %}\n{{ reported is not none and 0 <= as_timestamp(now()) - reported }}\n{% else %}{{ false }}{% endif %}"
+  }
+}

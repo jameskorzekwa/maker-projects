@@ -11,6 +11,9 @@ from jinja2 import Environment, StrictUndefined
 
 
 OPTIONS = json.loads(Path(__file__).with_name("helper-options.json").read_text())
+READING_TIME = json.loads(
+    Path(__file__).with_name("battery-reading-time.json").read_text()
+)
 NOW = datetime(2026, 12, 3, 12, tzinfo=timezone.utc)
 DISTANCE = "sensor.snow_depth_sensor_a02yyuw_distance"
 SNOW_DEPTH = "sensor.front_yard_snow_depth_sensor_snow_sensor_calibrated_snow_depth"
@@ -28,6 +31,12 @@ CASES = (
 # Fresh, valid sample per helper; the battery estimate rejects implausible volts.
 SAMPLE = {entry_id: "34.6" for entry_id, *_ in CASES}
 SAMPLE[BATTERY_ID] = "3.85"
+# Snow, distance, and voltage must expire. The battery estimate is the one
+# intentional exception (owner correction, 2026-12-05): it keeps showing the
+# last reported estimate when stale, labeled with its reading time.
+EXPIRING_CASES = CASES[:3]
+assert BATTERY_ID not in {case[0] for case in EXPIRING_CASES}
+SLEEP_LIMITS = ((None, 1500), (30, 2700), (60, 4500), (180, 11700), (360, 22500))
 
 
 def is_number(value):
@@ -107,7 +116,7 @@ class HelperOptionsTests(unittest.TestCase):
             )
 
     def test_freshness_boundaries_and_sleep(self):
-        for entry_id, source, *_ in CASES:
+        for entry_id, source, *_ in EXPIRING_CASES:
             template = OPTIONS[entry_id]["additional_options"]["availability"]
             # last_changed is deliberately ancient; unchanged fresh reports count.
             for age, available in (
@@ -125,7 +134,7 @@ class HelperOptionsTests(unittest.TestCase):
                     self.assertEqual(render(template, entities), str(available))
 
     def test_clock_expiration_without_source_change(self):
-        for entry_id, source, *_ in CASES:
+        for entry_id, source, *_ in EXPIRING_CASES:
             entities = {source: SimpleNamespace(state=SAMPLE[entry_id], last_reported=NOW)}
             template = OPTIONS[entry_id]["additional_options"]["availability"]
             self.assertEqual(render(template, entities), "True")
@@ -135,7 +144,7 @@ class HelperOptionsTests(unittest.TestCase):
 
     def test_adaptive_sleep_freshness(self):
         schedule_id = "sensor.front_yard_snow_depth_sensor_snow_sensor_next_sleep_minutes"
-        for entry_id, source, *_ in CASES:
+        for entry_id, source, *_ in EXPIRING_CASES:
             template = OPTIONS[entry_id]["additional_options"]["availability"]
             for minutes in (30, 60, 180, 360):
                 entities = {
@@ -282,26 +291,129 @@ class BatteryEstimateTests(unittest.TestCase):
                 self.assertEqual(render(self.state, entities), "None")
                 self.assertEqual(render(self.availability, entities), "False")
 
-    def test_expired_and_unchanged_fresh_values(self):
-        for minutes in (None, 30, 60, 180, 360):
-            max_age = 1500 if minutes is None else minutes * 60 + 900
+    def test_expiring_helpers_keep_sleep_limit(self):
+        for entry_id, *_ in EXPIRING_CASES:
+            availability = OPTIONS[entry_id]["additional_options"]["availability"]
+            with self.subTest(entry_id=entry_id):
+                self.assertIn("max_age", availability)
+                self.assertIn("sleep * 60 + 900", availability)
+                self.assertIn("1500", availability)
+        self.assertNotIn("max_age", self.availability)
+        self.assertNotIn(SCHEDULE, self.availability)
+
+    def test_stale_reading_stays_visible_for_every_schedule(self):
+        """Superseded: stale battery estimates used to become unavailable."""
+        for minutes, max_age in SLEEP_LIMITS:
             extra = {} if minutes is None else {SCHEDULE: SimpleNamespace(state=str(minutes))}
-            for age, available in (
-                (0, True), (max_age - 0.001, True), (max_age, True),
-                (max_age + 0.001, False), (max_age + 3600, False), (-1, False),
+            for age in (
+                0, max_age, max_age + 0.001, max_age + 3600, 5.5 * 3600,
+                7 * 86400, 365 * 86400,
             ):
                 with self.subTest(minutes=minutes, age=age):
                     entities = {
                         VOLTAGE: SimpleNamespace(
                             state="3.85",
-                            # Unchanged value: only last_reported is fresh.
                             last_reported=NOW - timedelta(seconds=age),
-                            last_changed=NOW - timedelta(days=7),
+                            last_changed=NOW - timedelta(days=30),
                         ),
                         **extra,
                     }
-                    self.assertEqual(render(self.availability, entities), str(available))
+                    self.assertEqual(render(self.availability, entities), "True")
                     self.assertEqual(render(self.state, entities), "60")
+
+    def test_outage_reading_shows_last_estimate(self):
+        # 2.898 V reported at 12:27:38 UTC, still shown hours later.
+        reported = datetime(2026, 12, 5, 12, 27, 38, tzinfo=timezone.utc)
+        entities = {VOLTAGE: SimpleNamespace(state="2.898", last_reported=reported)}
+        later = datetime(2026, 12, 5, 17, 56, 47, tzinfo=timezone.utc)
+        self.assertEqual(render(self.availability, entities, later), "True")
+        self.assertEqual(render(self.state, entities, later), "0")
+
+    def test_future_or_invalid_report_time_rejected(self):
+        for last_reported in (
+            NOW + timedelta(seconds=1), NOW + timedelta(days=1), None, "bad",
+        ):
+            with self.subTest(last_reported=last_reported):
+                entities = {VOLTAGE: SimpleNamespace(state="3.85", last_reported=last_reported)}
+                self.assertEqual(render(self.availability, entities), "False")
+        self.assertEqual(
+            render(self.availability, {VOLTAGE: SimpleNamespace(state="3.85")}), "False"
+        )
+
+    def test_stale_invalid_voltage_still_rejected(self):
+        for volts in ("1.999", "4.501", "nan", "unknown", "unavailable"):
+            with self.subTest(volts=volts):
+                entities = {
+                    VOLTAGE: SimpleNamespace(
+                        state=volts, last_reported=NOW - timedelta(days=1)
+                    )
+                }
+                self.assertEqual(render(self.state, entities), "None")
+                self.assertEqual(render(self.availability, entities), "False")
+
+
+class BatteryReadingTimeTests(unittest.TestCase):
+    state = READING_TIME["state"]
+    availability = READING_TIME["additional_options"]["availability"]
+
+    def test_metadata(self):
+        self.assertEqual(READING_TIME["device_class"], "timestamp")
+        self.assertEqual(READING_TIME["device_id"], "c0a5346232e98b8a2866e35e4b81602a")
+        self.assertNotIn("unit_of_measurement", READING_TIME)
+        self.assertNotIn("availability", READING_TIME)
+        self.assertIn(VOLTAGE, self.state)
+        self.assertIn("last_reported", self.state)
+        self.assertNotIn("now()", self.state)
+        self.assertNotIn("this.state", json.dumps(READING_TIME))
+
+    def test_availability_matches_battery_estimate(self):
+        self.assertEqual(
+            self.availability,
+            OPTIONS[BATTERY_ID]["additional_options"]["availability"],
+        )
+
+    def test_missing_invalid_or_future_rejected(self):
+        self.assertEqual(render(self.availability, {}), "False")
+        self.assertEqual(render(self.state, {}), "None")
+        for obj in (
+            SimpleNamespace(state="3.85"),
+            SimpleNamespace(state="3.85", last_reported=None),
+            SimpleNamespace(state="3.85", last_reported="bad"),
+            SimpleNamespace(state="3.85", last_reported=NOW + timedelta(seconds=1)),
+            SimpleNamespace(state="nan", last_reported=NOW),
+            SimpleNamespace(state="unavailable", last_reported=NOW),
+            SimpleNamespace(state="1.999", last_reported=NOW),
+            SimpleNamespace(state="4.501", last_reported=NOW),
+        ):
+            with self.subTest(obj=obj):
+                self.assertEqual(render(self.availability, {VOLTAGE: obj}), "False")
+        for obj in (
+            SimpleNamespace(state="3.85"),
+            SimpleNamespace(state="3.85", last_reported=None),
+            SimpleNamespace(state="3.85", last_reported="bad"),
+        ):
+            with self.subTest(state_obj=obj):
+                self.assertEqual(render(self.state, {VOLTAGE: obj}), "None")
+
+    def test_stale_reading_renders_source_time_not_now(self):
+        reported = datetime(2026, 12, 5, 12, 27, 38, tzinfo=timezone.utc)
+        entities = {VOLTAGE: SimpleNamespace(state="2.898", last_reported=reported)}
+        for now in (reported, reported + timedelta(hours=6), reported + timedelta(days=30)):
+            with self.subTest(now=now):
+                self.assertEqual(render(self.availability, entities, now), "True")
+                self.assertEqual(render(self.state, entities, now), "2026-12-05T12:27:38+00:00")
+
+    def test_unchanged_value_advances_with_new_report(self):
+        changed = NOW - timedelta(days=2)
+        first = NOW - timedelta(minutes=30)
+        source = SimpleNamespace(state="3.85", last_reported=first, last_changed=changed)
+        entities = {VOLTAGE: source}
+        self.assertEqual(render(self.state, entities), first.isoformat())
+        self.assertEqual(render(self.availability, entities), "True")
+        source.last_reported = NOW
+        self.assertEqual(render(self.state, entities), NOW.isoformat())
+        self.assertEqual(render(self.availability, entities), "True")
+        self.assertEqual(render(OPTIONS[BATTERY_ID]["state"], entities), "60")
 
 
 if __name__ == "__main__":

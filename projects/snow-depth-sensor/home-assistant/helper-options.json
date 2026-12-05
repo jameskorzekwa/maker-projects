@@ -36,7 +36,7 @@
     "state_class": "measurement",
     "device_id": "c0a5346232e98b8a2866e35e4b81602a",
     "additional_options": {
-      "availability": "{% set source = states['sensor.front_yard_snow_depth_sensor_snow_sensor_battery_voltage'] %}\n{% if source is defined and source is not none and is_number(source.state) and 2.0 <= source.state | float(0) <= 4.5 and source.last_reported is defined %}\n{% set reported = as_timestamp(source.last_reported, none) %}\n{% set sleep = states('sensor.front_yard_snow_depth_sensor_snow_sensor_next_sleep_minutes') | float(0) %}\n{% set max_age = (sleep * 60 + 900) if sleep in [30, 60, 180, 360] else 1500 %}\n{{ reported is not none and 0 <= as_timestamp(now()) - reported <= max_age }}\n{% else %}{{ false }}{% endif %}"
+      "availability": "{% set source = states['sensor.front_yard_snow_depth_sensor_snow_sensor_battery_voltage'] %}\n{% if source is defined and source is not none and is_number(source.state) and 2.0 <= source.state | float(0) <= 4.5 and source.last_reported is defined %}\n{% set reported = as_timestamp(source.last_reported, none) %}\n{{ reported is not none and 0 <= as_timestamp(now()) - reported }}\n{% else %}{{ false }}{% endif %}"
     }
   }
 }

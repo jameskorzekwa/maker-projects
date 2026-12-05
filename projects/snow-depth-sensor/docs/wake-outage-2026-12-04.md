@@ -140,3 +140,10 @@ James cannot measure voltage. Output-indicator status and the exact earlier
 power-cycle method have not yet been supplied. Do not claim a software or
 hardware root cause is proven; physical recovery remains necessary while the
 node cannot be reached.
+
+At approximately 18:00 UTC James tried another power cycle and confirmed he
+used the **solar-board power switch**, not the ESP32 reset button. A subsequent
+three-minute native-API observer never connected, and HA still had no reports
+newer than 12:27 UTC at 18:03. Unlike the prior power cycle, this attempt did
+not produce verified recovery. The next owner-only check is the power board's
+OUTPUT ON indicator before any further switch/button/wiring changes.
