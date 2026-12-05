@@ -56,6 +56,17 @@ an observed three-hour automatic wake. See the [calibration checkpoint](docs/cal
 [adaptive sleep record](docs/adaptive-sleep-2026-12.md) for persistence,
 freshness, the six-hour blind window, and outstanding live verification.
 
+**Maintenance telemetry deployed, 2026-12-05:** PR #61 merged as `8155714`;
+production ESPHome 2026.11.2 build **12:14:50 -0700**, config hash
+`0x66957354`, compiled and OTA succeeded. A continuous native-API connection
+from **19:15:50–19:18:50 UTC** verified six fresh 30-second voltage reports
+(3.908–3.922 V), charging on, charge complete off, unchanged
+**38.586616516-inch** baseline, and HA battery helper **73%** with reading
+time **19:18:40 UTC**. This verifies telemetry, not full charge, net current
+or an outdoor wake fix. **Maintenance remains ON for approved indoor USB
+charging; turn it OFF before outdoor use.** See the
+[deployment and observation checkpoint](docs/wake-outage-2026-12-04.md#production-deployment-and-live-checkpoint--191850-utc).
+
 ## Documentation
 
 - **[Solar Power Board Guide](docs/solar-power-board-guide.md)** — CN3791/CN5305 MPPT board setup, complete power wiring, rewire procedure, and burn-in acceptance test
@@ -75,8 +86,8 @@ freshness, the six-hour blind window, and outstanding live verification.
 | Battery telemetry | Board VBAT header → 100k/100k divider → GPIO33 ADC. HA shows a [last-reported percentage estimate](docs/battery-estimate-2026-12.md) with a companion reading timestamp; it is not calibrated or live SOC and remains visible during outages. The unused firmware percentage output remains unknown and is hidden from auto-populated dashboards. Indoor USB charging through the solar board restored reporting at **18:34 UTC December 5**, with **3.332 V / 2%** and reading time **18:34:09 UTC**. Full charge and normal outdoor wakes remain unverified; see the [outage and recovery record](docs/wake-outage-2026-12-04.md). |
 | Charge telemetry | CHRG → GPIO19 (charging binary sensor); DONE → GPIO22 feeding a per-wake **latch** ("Charge Complete" = DONE asserted at any point in the wake window — defeats the load-sag sampling problem) |
 | Solar panel | NEWCONNY YXC-001, two 5 V/8 W panels; wired directly to the solar terminals (MPPT DIP at the 5 V setting) |
-| Firmware | Adaptive PR #55 merged (`7388387`). Calibration OTA succeeded 21:27–21:28 UTC; fixed local and HA builds passed, review approved. Calibration PR #56 published but unmerged; CI verification pending. No measured battery-life gain yet. |
-| Calibration | Calibrated from fresh five-frame capture at 21:28:19.212 UTC: baseline 38.5866165 in, derived/main snow 6.5 in, replacing the historical uncalibrated 4.0-in display. Reupload/reboot retained calibration with fresh distance; maintenance off, 180-minute stable-snow sleep selected. Weather → Snow Sensor controls installed with confirmations. Matching the supplied reference is not independent accuracy validation. |
+| Firmware | Maintenance telemetry PR #61 merged (`8155714`) and deployed December 5: ESPHome 2026.11.2, build 12:14:50 -0700, hash `0x66957354`. Six fresh periodic reports verified while held awake. Sleep/calibration headers unchanged. No measured battery-life gain or outdoor wake fix established. |
+| Calibration | Calibrated from fresh five-frame capture December 3 at 21:28:19.212 UTC: baseline 38.5866165 in, derived/main snow 6.5 in, replacing the historical uncalibrated 4.0-in display. December 5 OTA retained baseline 38.586616516 in. Maintenance currently ON for indoor USB charging; must be OFF before outdoor use. Weather → Snow Sensor controls installed with confirmations. Matching the supplied reference is not independent accuracy validation. |
 
 ## System Overview
 
