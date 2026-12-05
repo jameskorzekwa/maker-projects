@@ -16,6 +16,10 @@ new baseline calibration. The stale-value helper bug was also corrected:
 missing or expired input now shows unavailable rather than indefinitely
 holding zero snow or 99% battery. See the
 [December recovery record](docs/recovery-2026-12.md).
+The December 5 owner correction now makes the explicitly labeled
+[last-reported battery estimate](docs/battery-estimate-2026-12.md) an exception:
+its retained value and report time remain visible during an outage while HA
+retains the numeric source. Snow, distance and voltage still expire.
 
 **Deployed with owner approval, 2026-11-19 21:48 UTC:** measurement-driven
 sleep retaining the 15-minute sleep interval. OTA and the running build identity

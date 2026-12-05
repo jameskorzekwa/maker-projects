@@ -17,6 +17,13 @@ registry. Firmware, calibration, and sleep behavior are unchanged.
 > **superseded** and must not be restored. Snow depth, distance, and voltage
 > helpers keep their freshness expiry unchanged.
 
+Retention relies on HA retaining the raw voltage's numeric state. This is not
+a separately persisted last-good cache: an HA restart or ESPHome reload while
+the node is offline can make the source unknown and the estimate unavailable.
+The timestamp is HA's source report time, not an independent physical
+acquisition clock; restoration behavior across HA restarts is unverified.
+No HA restart was performed on the live system to test that boundary.
+
 ## What it is
 
 A **coarse, generic voltage heuristic**, not a validated state of charge. It

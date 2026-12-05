@@ -120,6 +120,12 @@ the visible transition can lag the cutoff until the next scheduled evaluation.
 
 ## Local regression checks
 
+The battery exception depends on HA retaining the raw numeric voltage. No
+separate persisted cache is introduced: an HA restart or ESPHome reload during
+an outage may make the source and estimate unavailable. Report time is HA's
+`last_reported`, not an independent hardware acquisition timestamp; restart
+restoration was not tested on the live system.
+
 Requires Python 3, Jinja2 (tested with Jinja2 3.1.6), and PyYAML:
 
 ```sh
