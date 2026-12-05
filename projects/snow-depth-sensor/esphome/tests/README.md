@@ -40,6 +40,17 @@ and timer rollover. ESPHome validation/build checks integration separately;
 neither establishes hardware power consumption, telemetry delivery, sensor
 accuracy, or flash persistence on the actual device.
 
+Battery regression cases also cover immediate first filtered-batch eligibility,
+invalid batches, 30-second maintenance reporting, entry/exit and reentry,
+unchanged normal one-report readiness, next-boot reset, and timer rollover.
+The production YAML gates **after** the existing five-sample median: ADC
+sampling remains 250ms, and each candidate batch replaces all five samples.
+Only reports are suppressed, so toggling maintenance cannot leave a partly
+filled old batch to publish on reentry. Normal mode still publishes just its
+first valid batch; the median continues processing until sleep. Maintenance
+reports no faster than 30 seconds, normally within one additional 1.25s batch.
+Periodic reports do not extend normal sleep grace on maintenance exit.
+
 ## Adaptive policy and HA interface
 
 The node imports numeric

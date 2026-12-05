@@ -83,6 +83,10 @@ the companion **Battery reading time** timestamp sensor, which shows that
 voltage's `last_reported` with the same availability. The initial December 5
 deployment, which expired stale estimates, is superseded. The earlier
 unavailable percentages documented below are historical.
+This timestamp is HA receipt time: a reconnect/replay can advance it without
+a new ADC reading (observed December 5 at 19:05 UTC during maintenance).
+See the [maintenance reporting defect](../docs/wake-outage-2026-12-04.md#maintenance-voltage-reporting-defect--december-5);
+even with periodic acquisition fixed, the helper does not distinguish replay.
 
 The earlier displayed **4.0 in** was a calculation, not verified physical snow depth:
 James measured **6.5 in directly under the sensor** on December 3.
