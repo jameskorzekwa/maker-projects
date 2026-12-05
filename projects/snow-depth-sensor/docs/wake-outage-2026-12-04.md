@@ -88,3 +88,27 @@ Maintenance was switched off at 03:36:28 UTC. The node published 60 minutes /
 after the read-only verifier connected; **not** total awake duration).
 The verifier did not subscribe to sensor states or satisfy the firmware's HA
 subscription gate. The subsequent natural timer wake remains to be observed.
+
+## Verified natural timer wake after deployment
+
+December 5 04:34:46 UTC: native API connected automatically. HA received
+wakeup cause **4** and reset reason **`exiting deep sleep mode`**. Fresh distance
+was 36.1417313 in, snow depth 2.5 in, and voltage 3.422 V. Baseline and
+calibration result remained unchanged. Maintenance stayed off. The node selected
+60 minutes / `forecast snow risk` and cleanly disconnected at 04:34:52.872 UTC,
+after 6.72 seconds connected. The verifier did not subscribe to states.
+At 04:34:57 UTC Weather App `/api/ha/snow` again returned HTTP 200/no-store
+with `{"depth":2.5,"unit":"in"}`.
+
+This verifies one complete diagnostic-firmware sleep/wake/report/sleep cycle,
+plus the preceding original-firmware natural wake. It does **not** reproduce
+or repair the December 4 failure. No historical reset log survived the owner's
+power cycle; the outage remains unresolved.
+
+The next discriminating physical check is an independent battery-voltage
+measurement to validate the ADC evidence. If it fails again, capture the
+battery and regulated supply rails **before** another power cycle (one
+owner-guided measurement at a time). Do not infer a definitive battery fault
+or firmware hang from a successful reboot. Longer unattended monitoring can
+detect recurrence but cannot retroactively recover the missing electrical or
+reset evidence.
