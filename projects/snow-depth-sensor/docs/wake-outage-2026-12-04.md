@@ -375,3 +375,13 @@ the sensor, while the node had reported 5.0 inches. He also measured roughly
 was the snow surface or underlying ground remains unconfirmed; the internal
 measurement datum was not established. Do not use this ambiguous measurement
 to overwrite the retained calibration.
+
+Manufacturer follow-up: [datasheet 11500ai](https://cdn.shopify.com/s/files/1/0550/8091/0899/files/11500.pdf?v=1776367207),
+pages 5 and 9, places full-horn range zero at the housing/thread junction,
+nominally **2.00 inches behind the front rim**. For the documented MB7389-100
+housing, James's rim measurement therefore corresponds to roughly **32.25
+inches** to the same target surface. The earlier conversational request for
+the sensor's "front face" was imprecise. A fixed housing offset cancels in a
+baseline established from electronic range plus known snow depth; it is not
+an automatic explanation for the changed snow reading. The tape endpoint
+and the measurement discrepancy remain unresolved.
