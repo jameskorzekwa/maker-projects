@@ -318,6 +318,12 @@ globals:
   - id: loading_shown       # the loading screen is the active screen
     type: bool
     initial_value: "true"
+  - id: switching           # fireplace on/off asked for and not yet reported: 0 no, 1 turning on, 2 turning off
+    type: int
+    initial_value: "0"
+  - id: switching_ms
+    type: uint32_t
+    initial_value: "0"
   - id: resume_ms           # when the knob woke from idle sleep without HA (0 = not timing)
     type: uint32_t
     initial_value: "0"
@@ -457,7 +463,11 @@ text_sensor:
     id: ha_fireplace
     entity_id: ${fireplace_switch}
     on_value:
-      - lambda: 'id(got_fp) = true; if (x == "on" || x == "off") id(cache_fp_on) = (x == "on");'
+      - lambda: |-
+          id(got_fp) = true;
+          if (x == "on" || x == "off") id(cache_fp_on) = (x == "on");
+          // The fireplace reports the state the knob asked for: done switching.
+          if ((id(switching) == 1 && x == "on") || (id(switching) == 2 && x == "off")) id(switching) = 0;
       - script.execute: render
   - platform: homeassistant
     id: ha_light
@@ -809,6 +819,8 @@ script:
           condition:
             lambda: 'return id(ha_fireplace).state == "on";'
           then:
+            - lambda: 'id(switching) = 2; id(switching_ms) = millis();'
+            - script.execute: render
             - script.execute: {id: show_toast, text: "Turning OFF", ms: 2500}
             - homeassistant.action:
                 action: switch.turn_off
@@ -817,6 +829,8 @@ script:
           else:
             - lambda: |-
                 static const char *M[] = {"Turning ON\nManual", "Turning ON\nThermostat", "Turning ON\nSmart"};
+                id(switching) = 1; id(switching_ms) = millis();
+                id(render)->execute();
                 id(show_toast)->execute(M[id(mode_sel)], 2500);
                 id(mode_pending) = true;
                 id(mode_release)->execute();
@@ -1064,16 +1078,22 @@ script:
 
           // ---- status rows (Main and Set Point) ----
           const char *st_icon = fp_on ? "\U000F0238" : "\U000F1722";
-          const char *st_text = conn_issue ? "${txt_no_ha}" : !fp_known ? "${txt_fp_offline_short}" : fp_on ? MODE_MC[m] : "OFF";
-          // (Re)connecting is shown by the overlay, not in the status row.
-          lv_obj_add_flag(id(conn_spinner), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(status_icon_m), LV_OBJ_FLAG_HIDDEN);
+          // Between the knob asking for on/off and the fireplace reporting it:
+          // a spinner in place of the flame icon and "Turning on" / "Turning off".
+          const int sw = id(switching);
+          const char *st_text = conn_issue ? "${txt_no_ha}" : !fp_known ? "${txt_fp_offline_short}"
+                                : sw == 1 ? "Turning on" : sw == 2 ? "Turning off" : fp_on ? MODE_MC[m] : "OFF";
+          // (Re)connecting is shown by the overlay, not in the status row; the
+          // row's spinner marks a fireplace on/off in progress.
+          if (sw != 0) { lv_obj_remove_flag(id(conn_spinner), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(status_icon_m), LV_OBJ_FLAG_HIDDEN); }
+          else { lv_obj_add_flag(id(conn_spinner), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(status_icon_m), LV_OBJ_FLAG_HIDDEN); }
           lv_obj_t *sicons[] = {id(status_icon_m), id(status_icon_v)};
           lv_obj_t *stexts[] = {id(status_text_m), id(status_text_v)};
           for (int i = 0; i < 2; i++) {
             lv_label_set_text(sicons[i], st_icon);
             lv_obj_set_style_text_color(sicons[i], lv_color_hex(fp_on ? ORANGE : GREY), 0);
             lv_label_set_text(stexts[i], st_text);
-            lv_obj_set_style_text_color(stexts[i], lv_color_hex(fp_on ? ORANGE : SUB), 0);
+            lv_obj_set_style_text_color(stexts[i], lv_color_hex(fp_on || sw != 0 ? ORANGE : SUB), 0);
           }
 
           // ---- Battery (boards with a fuel gauge): icon + % at the bottom of Main and Sleep ----
@@ -1308,6 +1328,8 @@ interval:
           // order of connect/disconnect events during a reconnect.
           if (api::global_api_server->is_connected() != id(last_connected))
             id(render)->execute();
+          // A fireplace on/off that never reports back stops showing after 45 s.
+          if (id(switching) != 0 && (now - id(switching_ms)) > 45000u) { id(switching) = 0; id(render)->execute(); }
           // "Connecting to Home Assistant" overlay: over any screen once the link
           // has been down for reconnect_overlay_ms. Not on the loading screen
           // (it says so itself) and not while the board sleeps with Wi-Fi off.
