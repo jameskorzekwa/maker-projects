@@ -1,5 +1,12 @@
 # Solar Snow Depth Sensor
 
+**Current investigation (December 6):** maintenance is OFF. Periodic maintenance
+voltage telemetry and snowfall-aware failed-range retries are deployed.
+Snow-only ranging is still failing despite successful rigid-target acquisition;
+accuracy and battery/power reliability remain unverified. See the
+[controlled target test](docs/target-test-2026-12-06.md) for current evidence;
+older commissioning/status entries below are historical, not proof of repair.
+
 This project measures the distance from a fixed outdoor mount to the snow surface and reports the calculated snow depth to Home Assistant through ESPHome. The build uses an M5Stack ATOM Echo, a MaxBotix MB7389 ultrasonic sensor behind a GPIO-switched load switch, a CN3791/CN5305 MPPT solar manager, two EEMB LP505597LC lithium-polymer cells in parallel, and battery/charge telemetry read from the board's VBAT/CHRG/DONE monitoring header via reclaimed ATOM audio pins.
 
 The July build was bench-verified; final mounting/calibration status has not
