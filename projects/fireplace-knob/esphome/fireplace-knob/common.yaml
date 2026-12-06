@@ -987,12 +987,13 @@ script:
             lv_obj_set_style_text_color(stexts[i], lv_color_hex(fp_on ? ORANGE : SUB), 0);
           }
 
-          // ---- Battery (boards with a fuel gauge): icon + % at the bottom of Main ----
+          // ---- Battery (boards with a fuel gauge): icon + % at the bottom of Main and Sleep ----
           {
             const float b = id(battery_pct);
-            if (std::isnan(b) || id(battery_absent)) lv_obj_add_flag(id(main_batt), LV_OBJ_FLAG_HIDDEN);
+            if (std::isnan(b) || id(battery_absent)) { lv_obj_add_flag(id(main_batt), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(sleep_batt), LV_OBJ_FLAG_HIDDEN); }
             else {
               lv_obj_remove_flag(id(main_batt), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_remove_flag(id(sleep_batt), LV_OBJ_FLAG_HIDDEN);   // Sleep always shows it too
               // Charging = bolt; external power with a full cell (no charge
               // current) = plug; on battery = level icon.
               const char *ic = id(battery_charging) ? "\U000F0084"
@@ -1004,14 +1005,12 @@ script:
               uint32_t col = (id(battery_charging) || id(on_usb)) ? CYAN : b <= 15 ? RED : b <= 35 ? YELLOW : GREEN;
               lv_obj_set_style_text_color(id(batt_icon), lv_color_hex(col), 0);
               lv_obj_set_style_text_color(id(batt_text), lv_color_hex(b <= 15 ? RED : SUB), 0);
+              lv_label_set_text(id(sleep_batt_icon), ic);
+              lv_label_set_text(id(sleep_batt_text), buf);
+              lv_obj_set_style_text_color(id(sleep_batt_icon), lv_color_hex(col), 0);
+              lv_obj_set_style_text_color(id(sleep_batt_text), lv_color_hex(b <= 15 ? RED : WHITE), 0);
             }
           }
-
-          // ---- Sleep: bolt while charging, plug on external power with a full cell ----
-          if ((id(battery_charging) || id(on_usb)) && !id(battery_absent) && !std::isnan(id(battery_pct))) {
-            lv_label_set_text(id(sleep_charging), id(battery_charging) ? "\U000F0084" : "\U000F06A5");
-            lv_obj_remove_flag(id(sleep_charging), LV_OBJ_FLAG_HIDDEN);
-          } else lv_obj_add_flag(id(sleep_charging), LV_OBJ_FLAG_HIDDEN);
 
           // ---- Sleep: big flame (on) or crossed flame (off), readable from afar ----
           lv_label_set_text(id(sleep_flame), fp_on ? "\U000F0238" : "\U000F1722");

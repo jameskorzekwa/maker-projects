@@ -24,7 +24,7 @@ the rules that keep them working are in [`behavior.md`](behavior.md).
 
 | Screen | Shows | Turn | Tap |
 | --- | --- | --- | --- |
-| **Sleep** | Room temperature at the Sleep brightness with the set point ("Set 68°", or "Flame 3" in Manual) underneath, a big flame / crossed flame for on / off, a bolt while charging (Dial). CrowPanel: after 30 s with the fireplace off the backlight turns fully off (Display Off) until touched or the fireplace turns on | Opens Set Point showing the current value; the value only changes once the knob has paused 0.5 s (a fast spin from Sleep/Main changes nothing) | Main |
+| **Sleep** | Room temperature at the Sleep brightness with the set point ("Set 68°", or "Flame 3" in Manual) underneath, a big flame / crossed flame for on / off, and the battery icon with its percentage (knobs with a battery). CrowPanel: after 30 s with the fireplace off the backlight turns fully off (Display Off) until touched or the fireplace turns on | Opens Set Point showing the current value; the value only changes once the knob has paused 0.5 s (a fast spin from Sleep/Main changes nothing) | Main |
 | **Main** | Room temperature, set point (or flame height in Manual), mode, fan and light state | Set Point | Settings |
 | **Set Point** | Set temperature (Manual: flame height, stored while off). No status row; Main shows the state | ±1 °F (or ±1 flame) | Main (10 s idle goes to Sleep) |
 | **Settings** | An arc of icons across the top (Back, Power, Mode, Fan, Light, Flame, Brightness) with a live preview of the highlighted setting underneath. Back is highlighted on entry. Flame appears only in Manual while burning | Move the highlight along the arc | Edit that setting (the arc dims); Back → Main |
@@ -154,6 +154,7 @@ over USB.
 | Date | Change |
 | --- | --- |
 | 2026-11-07 | Initial firmware for the living-room fireplace, flashed over USB and adopted in HA ("Allow actions" enabled). |
+| 2026-12-06 | Sleep screen always shows the battery icon and percentage (knobs with a battery), in the same place as on Main; before it showed only a bolt/plug while on external power. |
 | 2026-12-06 | Plugging in or unplugging a knob with a battery wakes it, shows Main and restarts the idle timers (at once; 2.5 s only when plugged in with a full cell). |
 | 2026-12-06 | Main screen: battery indicator moved to the bottom (same place as the charging icon on the Sleep screen), fan/light icons to the top. |
 | 2026-12-06 | Sleep screen is brighter on external power: knobs with a battery fitted use **Sleep Brightness Plugged In** (HA setting, default 60 %) on the Sleep screen while charging or plugged in; on battery the normal Sleep Brightness applies. |
