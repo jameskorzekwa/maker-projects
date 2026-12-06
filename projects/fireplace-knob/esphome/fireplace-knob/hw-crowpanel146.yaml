@@ -201,6 +201,7 @@ script:
           id(power_off_tried) = false;
           id(wifi_id).enable();
           id(disconnected_since_ms) = millis(); id(conn_timed_out) = false;
+          id(await_ha) = !api::global_api_server->is_connected();   // overlay + no input until HA is back
           if (id(stale_ok)) id(got_fp) = id(got_light) = id(got_preset) = id(got_setpoint) = id(got_room) = id(got_flame) = id(got_fan) = true;
           id(go)->execute(1);   // switches the screen to Main (and renders)
 

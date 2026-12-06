@@ -125,6 +125,11 @@ boot --> LOADING (spinner, "Connecting..." / "Loading fireplace data...")
 | loading screen (no data yet) > 30 s (`conn_timed_out`) | loading screen error text; "No HA link" | grey |
 | connected, fireplace entity not on/off | "Fireplace offline" | - |
 
+While the overlay is up input is ignored (`knob_ha_blocked`): a turn, tap or
+hold only keeps the knob awake. `board_resume` sets `await_ha`, which brings
+the overlay up at once after a wake from idle sleep instead of after 5 s;
+`on_client_connected` clears it.
+
 `disconnected_since_ms` is reset on boot, on every API disconnect and in
 `board_resume` (so a wake never flashes "Connecting").
 

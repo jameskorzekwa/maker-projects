@@ -140,7 +140,7 @@ api:
   encryption:
     key: !secret fireplace_knob_api_key
   on_client_connected:
-    - lambda: 'id(stale_ok) = false;'
+    - lambda: 'id(stale_ok) = false; id(await_ha) = false;'
     - script.execute: render
     # A fireplace on/off that was requested while disconnected fires now.
     - delay: 1500ms
@@ -312,6 +312,9 @@ globals:
   - id: loading_shown       # the loading screen is the active screen
     type: bool
     initial_value: "true"
+  - id: await_ha            # woke from idle sleep: overlay + no input until HA is connected again
+    type: bool
+    initial_value: "false"
   - id: stale_ok            # woke from light sleep with a complete data set in RAM:
     type: bool              # show it and refresh silently when HA reconnects
     initial_value: "false"
@@ -592,7 +595,7 @@ script:
       - script.execute: wake
       - if:
           condition:
-            lambda: 'return id(loading_shown) || id(boot_guard);'
+            lambda: 'return id(loading_shown) || id(boot_guard) || knob_ha_blocked(id(loading_shown), api::global_api_server->is_connected(), id(await_ha), id(disconnected_since_ms), ${reconnect_overlay_ms}u);'
           then:
             - script.stop: long_press_timer
       - delay: ${hold_hint_ms}
@@ -655,6 +658,7 @@ script:
       - lambda: |-
           id(wake)->execute();
           if (id(loading_shown)) return;
+          if (knob_ha_blocked(id(loading_shown), api::global_api_server->is_connected(), id(await_ha), id(disconnected_since_ms), ${reconnect_overlay_ms}u)) return;   // not connected: wait for the overlay to clear
           const bool fp_on = id(ha_fireplace).state == "on";
           const int p = id(page);
           if (id(press_from_sleep)) { id(go)->execute(1); return; }   // just wake
@@ -692,6 +696,7 @@ script:
       - lambda: |-
           id(wake)->execute();
           if (id(loading_shown)) return;
+          if (knob_ha_blocked(id(loading_shown), api::global_api_server->is_connected(), id(await_ha), id(disconnected_since_ms), ${reconnect_overlay_ms}u)) return;   // not connected: wait for the overlay to clear
           const bool fp_on = id(ha_fireplace).state == "on";
           int p = id(page);
           // A turn on Sleep/Main only opens Set Point so the current value is
@@ -1257,8 +1262,7 @@ interval:
           // has been down for reconnect_overlay_ms. Not on the loading screen
           // (it says so itself) and not while the board sleeps with Wi-Fi off.
           {
-            const bool want = !id(loading_shown) && !id(idle_sleeping) && !api::global_api_server->is_connected() &&
-                              (now - id(disconnected_since_ms)) >= ${reconnect_overlay_ms}u;
+            const bool want = !id(idle_sleeping) && knob_ha_blocked(id(loading_shown), api::global_api_server->is_connected(), id(await_ha), id(disconnected_since_ms), ${reconnect_overlay_ms}u);
             if (want == lv_obj_has_flag(id(conn_overlay), LV_OBJ_FLAG_HIDDEN)) {
               if (want) lv_obj_remove_flag(id(conn_overlay), LV_OBJ_FLAG_HIDDEN);
               else lv_obj_add_flag(id(conn_overlay), LV_OBJ_FLAG_HIDDEN);

@@ -41,3 +41,11 @@ static inline float knob_lipo_pct(float v_cell, float i_ma) {
     if (voc <= V[k]) return P[k - 1] + (P[k] - P[k - 1]) * (voc - V[k - 1]) / (V[k] - V[k - 1]);
   return 100.0f;
 }
+
+// Input is ignored (and the "Connecting to Home Assistant" overlay shows) while
+// the HA link is down: at once after a wake from idle sleep (await_ha), else
+// once it has been down for after_ms. The loading screen has its own text.
+static inline bool knob_ha_blocked(bool loading, bool connected, bool await_ha, uint32_t down_since_ms, uint32_t after_ms) {
+  if (loading || connected) return false;
+  return await_ha || (millis() - down_since_ms) >= after_ms;
+}
