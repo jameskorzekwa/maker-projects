@@ -155,6 +155,7 @@ over USB.
 | --- | --- |
 | 2026-11-07 | Initial firmware for the living-room fireplace, flashed over USB and adopted in HA ("Allow actions" enabled). |
 | 2026-12-06 | Turning the fireplace on or off from the knob shows a spinner in place of the flame icon and "Turning on" / "Turning off" in the status row until the fireplace reports the new state (or 45 s pass). |
+| 2026-12-06 | Dial battery detection: a full cell on USB was reported as "no battery". The INA219 reading pins at its range limit while the charger is finished (from 4.20 V until it restarts near 4.09 V), and the firmware took any pinned reading for an unplugged cell. A pinned reading now counts as "no current"; only an unsteady voltage (> 50 mV over 6 s) means no cell. |
 | 2026-12-06 | `fast_connect: true` on the M5Stack Dial as well (`hw-m5dial.yaml`). |
 | 2026-12-06 | Faster reconnect after sleep on the CrowPanel 1.46: `fast_connect: true` (no all-channel Wi-Fi scan). New diagnostic sensor **Reconnect Time**: seconds from a wake out of idle sleep until Home Assistant is connected again. |
 | 2026-12-06 | Loading-screen error redesigned: alert icon, a title ("No connection", "Fireplace offline" or "No fireplace data"), one line saying what is wrong, and "Tap: retry / Hold: restart" (larger type: title in the toast font, the rest in the body font). Tap shows the spinner and waits again; a hold counts down and restarts the knob. The screen still clears by itself as soon as the data arrives. |

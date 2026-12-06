@@ -318,10 +318,19 @@ sensor:
         - lambda: |-
             // Sign: ESPHome's INA219 current is + for VIN+ -> VIN-, i.e. battery
             // -> Dial (discharge). Flip so + means charging.
-            const float i_ma = -x * 1000.0f;
+            float i_ma = -x * 1000.0f;
             const float v = id(ina_bus_v).state;
             const uint32_t now = millis();
             const bool first = std::isnan(id(batt_i));
+            // The shunt reading pins at the range limit (about 819 mA) whenever no
+            // current path exists: with no cell fitted, but also, on USB, for as
+            // long as the charger is finished with a full cell (seen 2026-12-06:
+            // pinned from charge termination at 4.20 V until the charger restarted
+            // near 4.09 V days later, valid again the moment USB was unplugged).
+            // Nothing real exceeds ~300 mA here, so a pinned reading is "no
+            // current"; the voltage below tells the two cases apart.
+            const bool pinned = fabsf(i_ma) > 500.0f;
+            if (pinned) i_ma = 0.0f;
             id(batt_i) = i_ma; id(batt_v) = v;
 
             // No cell: the charger's output cannot hold a steady voltage
@@ -332,11 +341,11 @@ sensor:
             // Only with no current flowing: a plug/unplug step also moves the
             // voltage ~40 mV, but it always comes with a current change.
             bool absent = id(battery_absent);
-            // No battery: the INA219's VIN+ floats and the shunt reading pins at
-            // the range limit (seen: +819 mA with the cell unplugged). Nothing
-            // real exceeds ~300 mA here, so beyond 500 mA = disconnected.
-            if (fabsf(i_ma) > 500.0f) absent = true;
-            else if (fabsf(i_ma) > 5.0f) absent = false;   // current flowing = a cell is there
+            // A cell holds the voltage steady; without one the charger's output
+            // saw-tooths. So a pinned reading with a steady voltage is a fitted,
+            // full cell on external power (never "no battery"), and falls through
+            // to the spread test below like any other reading without current.
+            if (fabsf(i_ma) > 5.0f) absent = false;   // current flowing = a cell is there
             else if (id(vcount) >= 6) {
               float lo = h[0], hi = h[0];
               for (int k = 1; k < 6; k++) { lo = std::min(lo, h[k]); hi = std::max(hi, h[k]); }
