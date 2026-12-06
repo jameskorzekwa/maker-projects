@@ -595,12 +595,13 @@ script:
       - script.execute: wake
       - if:
           condition:
-            lambda: 'return id(loading_shown) || id(boot_guard) || knob_ha_blocked(id(loading_shown), api::global_api_server->is_connected(), id(await_ha), id(disconnected_since_ms), ${reconnect_overlay_ms}u);'
+            lambda: 'return (id(loading_shown) && !id(conn_timed_out)) || id(boot_guard) || knob_ha_blocked(id(loading_shown), api::global_api_server->is_connected(), id(await_ha), id(disconnected_since_ms), ${reconnect_overlay_ms}u);'
           then:
             - script.stop: long_press_timer
       - delay: ${hold_hint_ms}
       - lambda: |-
-          if (id(page) == 0) id(go)->execute(1);
+          // On the loading-screen error a hold restarts the knob instead.
+          if (id(page) == 0 && !id(loading_shown)) id(go)->execute(1);
           id(hold_hinted) = true;
           id(hold_count) = ${hold_count};
       - while:
@@ -609,11 +610,21 @@ script:
           then:
             - lambda: |-
                 char t[32];
-                snprintf(t, sizeof(t), "Turning %s\nin %d", id(ha_fireplace).state == "on" ? "OFF" : "ON", id(hold_count));
+                if (id(loading_shown)) snprintf(t, sizeof(t), "Restarting\nin %d", id(hold_count));
+                else snprintf(t, sizeof(t), "Turning %s\nin %d", id(ha_fireplace).state == "on" ? "OFF" : "ON", id(hold_count));
                 id(show_toast)->execute(t, 1500);
             - delay: 1s
             - lambda: 'id(hold_count)--;'
-      - script.execute: toggle_fireplace
+      - if:
+          condition:
+            lambda: 'return id(loading_shown);'
+          then:
+            - lambda: |-
+                lv_label_set_text(id(toast_label), "Restarting");
+                lv_refr_now(NULL);
+                App.safe_reboot();
+          else:
+            - script.execute: toggle_fireplace
 
   # Called by the board's button binary_sensor.
   - id: button_down
@@ -657,7 +668,11 @@ script:
     then:
       - lambda: |-
           id(wake)->execute();
-          if (id(loading_shown)) return;
+          if (id(loading_shown)) {
+            // Error screen: a tap waits again (spinner, another connect_timeout_s).
+            if (id(conn_timed_out)) { id(conn_timed_out) = false; id(disconnected_since_ms) = millis(); id(render)->execute(); }
+            return;
+          }
           if (knob_ha_blocked(id(loading_shown), api::global_api_server->is_connected(), id(await_ha), id(disconnected_since_ms), ${reconnect_overlay_ms}u)) return;   // not connected: wait for the overlay to clear
           const bool fp_on = id(ha_fireplace).state == "on";
           const int p = id(page);
@@ -952,12 +967,28 @@ script:
             // Once a full set has arrived it is shown regardless of the link.
             const bool ready = have_all;
             if (!ready) {
+              lv_obj_t *err[] = {id(load_err_icon), id(load_err_title), id(load_err_detail), id(load_err_hint)};
               if (id(conn_timed_out)) {
+                // Error: alert icon, what failed, and how to recover (tap = wait
+                // again, hold = restart). It clears by itself when data arrives.
                 lv_obj_add_flag(id(load_spinner), LV_OBJ_FLAG_HIDDEN);
-                lv_label_set_text(id(load_text), conn ? "${txt_wait_data_failed}" : "${txt_conn_failed}");
-                lv_obj_set_style_text_color(id(load_text), lv_color_hex(0xFF4A2A), 0);
+                lv_obj_add_flag(id(load_text), LV_OBJ_FLAG_HIDDEN);
+                const std::string fps = id(ha_fireplace).state;
+                if (!conn) {
+                  lv_label_set_text(id(load_err_title), "No connection");
+                  lv_label_set_text(id(load_err_detail), "Home Assistant is not reachable");
+                } else if (fps != "on" && fps != "off") {
+                  lv_label_set_text(id(load_err_title), "Fireplace offline");
+                  lv_label_set_text(id(load_err_detail), "Home Assistant cannot reach the ${fireplace_name} fireplace");
+                } else {
+                  lv_label_set_text(id(load_err_title), "No fireplace data");
+                  lv_label_set_text(id(load_err_detail), "Home Assistant sent incomplete data");
+                }
+                for (auto *o : err) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
               } else {
+                for (auto *o : err) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
                 lv_obj_remove_flag(id(load_spinner), LV_OBJ_FLAG_HIDDEN);
+                lv_obj_remove_flag(id(load_text), LV_OBJ_FLAG_HIDDEN);
                 lv_label_set_text(id(load_text), conn ? "${txt_wait_data}" : "${txt_connecting}");
                 lv_obj_set_style_text_color(id(load_text), lv_color_hex(0x9A9A9A), 0);
               }
