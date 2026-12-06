@@ -125,6 +125,44 @@ lvgl:
   scrollbar_mode: "OFF"
   top_layer:
     widgets:
+      # "Connecting to Home Assistant" over whatever screen is showing (drawn
+      # under the toast, which is listed after it).
+      - obj:
+          id: conn_overlay
+          align: CENTER
+          width: 200
+          height: 84
+          radius: 42
+          bg_color: 0x111111
+          bg_opa: 92%
+          border_color: 0xFF7A1A
+          border_width: 2
+          pad_all: 0
+          scrollable: false
+          hidden: true
+          layout:
+            type: flex
+            flex_flow: ROW
+            flex_align_main: CENTER
+            flex_align_cross: CENTER
+            flex_align_track: CENTER
+            pad_column: 8
+          widgets:
+            - spinner:
+                width: 24
+                height: 24
+                spin_time: 1s
+                arc_length: 90deg
+                arc_color: 0x333333
+                arc_width: 3
+                indicator:
+                  arc_color: 0xFF7A1A
+                  arc_width: 3
+            - label:
+                text_align: LEFT
+                text: "Connecting to\nHome Assistant"
+                text_font: font_sub
+                text_color: 0xFFFFFF
       - obj:
           id: toast
           align: CENTER

@@ -154,6 +154,8 @@ over USB.
 | Date | Change |
 | --- | --- |
 | 2026-11-07 | Initial firmware for the living-room fireplace, flashed over USB and adopted in HA ("Allow actions" enabled). |
+| 2026-12-06 | Reconnecting to Home Assistant is an overlay ("Connecting to Home Assistant" with a spinner) over whatever screen is showing, once the link has been down 5 s (`reconnect_overlay_ms`); it replaces the "Connecting" status row and message lines. The full loading screen remains only for a boot with no data yet. |
+| 2026-12-06 | Firmware updates show on the knob: "Installing update NN%" over the current screen at Awake brightness, then "Update done / Restarting" (or "Update failed"). |
 | 2026-12-06 | Sleep screen always shows the battery icon and percentage (knobs with a battery), in the same place as on Main; before it showed only a bolt/plug while on external power. |
 | 2026-12-06 | Plugging in or unplugging a knob with a battery wakes it, shows Main and restarts the idle timers (at once; 2.5 s only when plugged in with a full cell). |
 | 2026-12-06 | Main screen: battery indicator moved to the bottom (same place as the charging icon on the Sleep screen), fan/light icons to the top. |
