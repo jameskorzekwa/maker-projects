@@ -73,7 +73,7 @@ Two inputs come from the hardware package: `button_down` and `button_up`
 
 ```
                        release before hint        => TAP  (section 1)
-press --200 ms--> hint "Turning ON in 3" --1 s--> "in 2" --1 s--> "in 1" --1 s--> TOGGLE
+press --200 ms--> hint "Turning ON in 2" --1 s--> "in 1" --1 s--> TOGGLE
                        release after hint, before TOGGLE  => ABORT (nothing, stay on page)
                        release after TOGGLE               => nothing
 ```
@@ -81,7 +81,7 @@ press --200 ms--> hint "Turning ON in 3" --1 s--> "in 2" --1 s--> "in 1" --1 s--
 | Global | Meaning |
 | --- | --- |
 | `hold_hinted` | The hint was shown for this press: the release is not a tap (aborted or completed hold) |
-| `hold_count` | Countdown while held (`hold_count` substitution = 3); the fireplace toggles when it reaches 0 |
+| `hold_count` | Countdown while held (`hold_count` substitution = 2); the fireplace toggles when it reaches 0 |
 | `press_from_sleep` | The press started on Sleep: a tap only wakes to Main, it does not open Settings |
 | `boot_guard` | Ignore the button until its first release (the press that powered the board on or woke it from light sleep). Auto-clears 1 s after `guard_ms` if the button is seen released |
 

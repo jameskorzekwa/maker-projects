@@ -25,7 +25,7 @@
 #              point are sent ~1 s after the knob stops; Power and Mode are
 #              sent when you tap (a timeout discards them). Brightness has
 #              two steps: Awake, then Sleep.
-#   Anywhere   hold: "Turning ON in 3... 2... 1" while held, fireplace on/off
+#   Anywhere   hold: "Turning ON in 2... 1" while held, fireplace on/off
 #              (on = the selected mode) when it reaches 0; release earlier =
 #              abort (not a tap). 10 s without input -> Sleep.
 #   Battery    30 s without input -> board_idle_sleep (hw-m5dial: light sleep
@@ -73,8 +73,8 @@ substitutions:
   flame_max: "6"
   fan_max: "6"
   rotation_sign: "1"        # set to "-1" if the knob turns the wrong way
-  hold_hint_ms: 200ms       # held this long: "Turning ON in 3" appears
-  hold_count: "3"           # ...then counts down one per second; at 0 = on/off
+  hold_hint_ms: 200ms       # held this long: "Turning ON in 2" appears
+  hold_count: "2"           # ...then counts down one per second; at 0 = on/off
   turn_settle_ms: "150"     # Sleep/Main -> Set Point: clicks this soon after the opening click are ignored (fixed, not extended)
   setpoint_timeout_s: "10"  # Set Point -> Main
   sleep_after_s: "10"       # any screen -> Sleep
@@ -217,7 +217,7 @@ globals:
   - id: light_pending
     type: bool
     initial_value: "false"
-  - id: hold_hinted         # "Turning ... in 3" was shown: this press is a hold, not a tap
+  - id: hold_hinted         # "Turning ... in 2" was shown: this press is a hold, not a tap
     type: bool
     initial_value: "false"
   - id: hold_count          # countdown while held; the fireplace toggles when it hits 0
@@ -522,7 +522,7 @@ script:
             id(apply_backlight)->execute();
           }
 
-  # Hold: after `hold_hint_ms` the screen shows "Turning ON in 3" and counts
+  # Hold: after `hold_hint_ms` the screen shows "Turning ON in 2" and counts
   # down once a second while the button stays held; at 0 the fireplace
   # toggles. Releasing at any point before that aborts (and is not a tap).
   - id: long_press_timer
