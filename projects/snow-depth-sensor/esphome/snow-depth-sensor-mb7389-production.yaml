@@ -6,6 +6,7 @@ esphome:
     - wake_policy.h
     - sleep_policy.h
     - calibration_policy.h
+    - range_diagnostics.h
   on_boot:
     priority: -100
     then:
@@ -16,6 +17,7 @@ esphome:
             - deep_sleep.prevent: deep_sleep_control
       - lambda: |-
           snow::policy().start(millis());
+          snow::range_diagnostics().reset();
           id(wakeup_cause).publish_state(esp_sleep_get_wakeup_cause());
           snow::restore_calibration();
           snow::sleep_policy().baseline(snow::calibration().baseline());
@@ -58,6 +60,13 @@ time:
         - script.execute: process_calibration_request
 
 interval:
+  - interval: 5s
+    then:
+      - if:
+          condition:
+            switch.is_on: ota_mode_switch
+          then:
+            - lambda: id(range_diagnostic).publish_state(snow::range_diagnostics().summary());
   - interval: 100ms
     then:
       - lambda: |-
@@ -116,6 +125,7 @@ script:
           id(next_sleep_minutes) = choice.minutes;
           id(sleep_minutes_diagnostic).publish_state(choice.minutes);
           id(sleep_reason_diagnostic).publish_state(choice.reason);
+          id(range_diagnostic).publish_state(snow::range_diagnostics().summary());
       # Opportunity to transmit diagnostics, not an HA delivery ACK.
       - delay: 1s
       - if:
@@ -194,6 +204,7 @@ uart:
       delimiter: "\r"
     sequence:
       - lambda: |-
+          snow::range_diagnostics().packet(bytes.size());
           for (size_t i = 0; i + 6 <= bytes.size(); i++) {
             if (bytes[i] != 'R' || bytes[i + 5] != '\r')
               continue;
@@ -207,7 +218,9 @@ uart:
                          + (bytes[i + 2] - '0') * 100
                          + (bytes[i + 3] - '0') * 10
                          + (bytes[i + 4] - '0');
-            if (!snow::policy().accept_distance(millis(), mm)) {
+            const bool accepted = snow::policy().accept_distance(millis(), mm);
+            snow::range_diagnostics().frame(mm, accepted);
+            if (!accepted) {
               // 300 = min-range clamp boundary, 5000 = no target detected.
               i += 5;
               continue;
@@ -286,6 +299,11 @@ deep_sleep:
   sleep_duration: 180min
 
 text_sensor:
+  - platform: template
+    name: "Snow Sensor Range Diagnostics"
+    id: range_diagnostic
+    entity_category: diagnostic
+    update_interval: never
   - platform: debug
     reset_reason:
       name: "Snow Sensor Reset Reason"
