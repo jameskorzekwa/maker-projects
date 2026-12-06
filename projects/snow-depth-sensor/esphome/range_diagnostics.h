@@ -29,8 +29,10 @@ class RangeDiagnostics {
     std::snprintf(text, sizeof(text),
                   "packets=%u bytes=%u frames=%u in_range=%u short=%u "
                   "no_target=%u accepted=%u last_mm=%d",
-                  packets_, bytes_, frames_, in_range_, short_,
-                  no_target_, accepted_, last_mm_);
+                  static_cast<unsigned>(packets_), static_cast<unsigned>(bytes_),
+                  static_cast<unsigned>(frames_), static_cast<unsigned>(in_range_),
+                  static_cast<unsigned>(short_), static_cast<unsigned>(no_target_),
+                  static_cast<unsigned>(accepted_), last_mm_);
     return text;
   }
  private:
