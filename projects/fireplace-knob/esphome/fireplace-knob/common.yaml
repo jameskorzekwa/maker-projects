@@ -976,13 +976,13 @@ script:
                 const std::string fps = id(ha_fireplace).state;
                 if (!conn) {
                   lv_label_set_text(id(load_err_title), "No connection");
-                  lv_label_set_text(id(load_err_detail), "Home Assistant is not reachable");
+                  lv_label_set_text(id(load_err_detail), "Home Assistant is\nnot reachable");
                 } else if (fps != "on" && fps != "off") {
                   lv_label_set_text(id(load_err_title), "Fireplace offline");
-                  lv_label_set_text(id(load_err_detail), "Home Assistant cannot reach the ${fireplace_name} fireplace");
+                  lv_label_set_text(id(load_err_detail), "Home Assistant cannot\nreach the fireplace");
                 } else {
                   lv_label_set_text(id(load_err_title), "No fireplace data");
-                  lv_label_set_text(id(load_err_detail), "Home Assistant sent incomplete data");
+                  lv_label_set_text(id(load_err_detail), "Home Assistant sent\nincomplete data");
                 }
                 for (auto *o : err) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
               } else {
