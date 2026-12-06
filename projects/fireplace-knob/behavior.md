@@ -105,7 +105,7 @@ arrived from HA (`got_fp`, `got_light`, `got_preset`, `got_setpoint`,
 ```
 boot --> LOADING (spinner, "Connecting..." / "Loading fireplace data...")
            |  all got_* true            --> MAIN  (loading_shown = false)
-           |  connect_timeout_s (30 s)  --> LOADING with red error text, keeps waiting
+           |  connect_timeout_s (30 s)  --> LOADING error (alert icon, title, detail, "Tap: retry   Hold: restart"), keeps waiting; tap = spinner + another 30 s, hold = countdown then restart
 ```
 
 - The `got_*` flags are **never cleared** by a disconnect. Once a full set has

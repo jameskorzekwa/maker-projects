@@ -154,6 +154,7 @@ over USB.
 | Date | Change |
 | --- | --- |
 | 2026-11-07 | Initial firmware for the living-room fireplace, flashed over USB and adopted in HA ("Allow actions" enabled). |
+| 2026-12-06 | Loading-screen error redesigned: alert icon, a title ("No connection", "Fireplace offline" or "No fireplace data"), one line saying what is wrong, and "Tap: retry   Hold: restart". Tap shows the spinner and waits again; a hold counts down and restarts the knob. The screen still clears by itself as soon as the data arrives. |
 | 2026-12-06 | No input while the HA link is down: after a wake from idle sleep the "Connecting to Home Assistant" overlay shows at once and turns, taps and holds are ignored until HA is connected again (the turn or press that woke it only wakes it). The same applies whenever the overlay is up. |
 | 2026-12-06 | Reconnecting to Home Assistant is an overlay ("Connecting to Home Assistant" with a spinner) over whatever screen is showing, once the link has been down 5 s (`reconnect_overlay_ms`); it replaces the "Connecting" status row and message lines. The full loading screen remains only for a boot with no data yet. |
 | 2026-12-06 | Firmware updates show on the knob: "Installing update NN%" over the current screen at Awake brightness, then "Update done / Restarting" (or "Update failed"). |
