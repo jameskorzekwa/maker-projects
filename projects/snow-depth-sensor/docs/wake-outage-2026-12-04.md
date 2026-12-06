@@ -385,3 +385,29 @@ the sensor's "front face" was imprecise. A fixed housing offset cancels in a
 baseline established from electronic range plus known snow depth; it is not
 an automatic explanation for the changed snow reading. The tape endpoint
 and the measurement discrepancy remain unresolved.
+
+## Range-stream instrumentation after the retry correction
+
+The retry correction was deployed by OTA (811248-byte production binary).
+At **02:36:41 UTC** the node emitted the new reason **`missing distance;
+forecast retry`** with **30 minutes**, maintenance OFF, and a clean native API
+disconnect at **02:36:42**. This proves the new failure-retry branch ran.
+The header-only incremental build retained the old compilation timestamp;
+that timestamp alone is not evidence of which header was running.
+Calibration remained unchanged, and the distance remained invalid.
+
+James subsequently confirmed nothing was covering the sensor opening.
+There is still no proven cause for invalid ranging. To distinguish silence
+from invalid returns, the diagnostic addition counts UART debug packets and
+bytes, parsed `Rdddd` frames, in-range values, values at/below 300 mm, values
+at/above 5000 mm, frames accepted by the existing wake gate, and the last
+parsed millimeter value.
+
+Counters reset each boot and saturate at 999999. They do not change the parser,
+acceptance decision, five-frame median, calibration, battery sampling or sleep
+policy. The summary publishes during the existing pre-sleep grace and every
+five seconds only while maintenance is ON. `bytes > 0` with `frames = 0`
+indicates traffic the existing parser did not recognize; `no_target > 0`
+records out-of-range returns, not a physical explanation for them. No packets
+cannot by itself distinguish lack of sensor power, wiring or UART trouble.
+These are diagnostic capabilities, not a claim that ranging is repaired.
