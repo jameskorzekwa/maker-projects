@@ -42,6 +42,9 @@ esp32:
 
 wifi:
   output_power: 11dB        # lower TX peaks on battery; plenty indoors
+  # Join without the all-channel scan: Wi-Fi is switched off in idle sleep, and
+  # the scan is most of the wait before HA is back after a wake.
+  fast_connect: true
 
 safe_mode:
 
