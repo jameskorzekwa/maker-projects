@@ -154,6 +154,8 @@ over USB.
 | Date | Change |
 | --- | --- |
 | 2026-11-07 | Initial firmware for the living-room fireplace, flashed over USB and adopted in HA ("Allow actions" enabled). |
+| 2026-12-06 | Turning the fireplace on or off from the knob shows a spinner in place of the flame icon and "Turning on" / "Turning off" in the status row until the fireplace reports the new state (or 45 s pass). |
+| 2026-12-06 | Faster reconnect after sleep on the CrowPanel 1.46: `fast_connect: true` (no all-channel Wi-Fi scan). New diagnostic sensor **Reconnect Time**: seconds from a wake out of idle sleep until Home Assistant is connected again. |
 | 2026-12-06 | Loading-screen error redesigned: alert icon, a title ("No connection", "Fireplace offline" or "No fireplace data"), one line saying what is wrong, and "Tap: retry / Hold: restart" (larger type: title in the toast font, the rest in the body font). Tap shows the spinner and waits again; a hold counts down and restarts the knob. The screen still clears by itself as soon as the data arrives. |
 | 2026-12-06 | No input while the HA link is down: after a wake from idle sleep the "Connecting to Home Assistant" overlay shows at once and turns, taps and holds are ignored until HA is connected again (the turn or press that woke it only wakes it). The same applies whenever the overlay is up. |
 | 2026-12-06 | Reconnecting to Home Assistant is an overlay ("Connecting to Home Assistant" with a spinner) over whatever screen is showing, once the link has been down 5 s (`reconnect_overlay_ms`); it replaces the "Connecting" status row and message lines. The full loading screen remains only for a boot with no data yet. |
