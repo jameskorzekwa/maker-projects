@@ -14,7 +14,7 @@ substitutions:
   light_switch: switch.basement_fireplace_light
   temp_step: "1.0"
   temp_format: "%.0f"
-  ui_rotation_ccw_deg: "3.0"   # whole UI turned this many degrees counter-clockwise
+  ui_rotation_ccw_deg: "2.0"   # whole UI turned this many degrees counter-clockwise
 
 packages:
   common: !include fireplace-knob/common.yaml

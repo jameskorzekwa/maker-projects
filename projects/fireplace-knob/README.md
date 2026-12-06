@@ -153,6 +153,7 @@ over USB.
 | Date | Change |
 | --- | --- |
 | 2026-11-07 | Initial firmware for the living-room fireplace, flashed over USB and adopted in HA ("Allow actions" enabled). |
+| 2026-12-06 | Sleep screen: the crossed-flame icon and the set point / flame line are now white like the temperature (they were dark grey and unreadable at the Sleep brightness); both stay orange while the fireplace is on. Basement UI rotation set to 2° counter-clockwise. |
 | 2026-12-06 | Basement knob UI rotated 3° counter-clockwise (`ui_rotation_ccw_deg` in `fireplace-knob-basement.yaml`) to line up with the housing. |
 | 2026-12-06 | Mode is kept across off/on. Both fireplaces report `Manual` for a moment while turning off (and on), and the knob adopted it, so the next turn-on lit in Manual. A reported mode is now adopted only after it has lasted 6 s while the fireplace is burning (`sync_mode`, `mode_settle_ms`), and reports are ignored for 12 s after the knob lights the fireplace. |
 | 2026-12-06 | Hold to turn the fireplace on/off now counts down from 2 instead of 3 (`hold_count`), about 2 s in total, on every knob. |
