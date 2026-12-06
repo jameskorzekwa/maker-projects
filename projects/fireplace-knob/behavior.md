@@ -227,7 +227,7 @@ Sign convention in firmware: `batt_i` > 0 = into the cell (charging).
 
 | Flag | Set when | Cleared when |
 | --- | --- | --- |
-| `battery_absent` | `|i| > 500 mA` (shunt input floating), or `|i| < 5 mA` with > 50 mV spread over 6 s, or no INA219 reading for 3 s (`monitor_lost`) | `|i| > 5 mA`, or a steady voltage |
+| `battery_absent` | no current (`|i| < 5 mA`, or the reading pinned at the range limit `|i| > 500 mA`, which counts as 0) with > 50 mV spread over 6 s, or no INA219 reading for 3 s (`monitor_lost`) | `|i| > 5 mA`, or a steady voltage |
 | `battery_charging` | present and `i > +10 mA` | otherwise |
 | `on_usb` | absent, or `i > -20 mA` (the Dial always draws >= 60 mA awake, so a cell that is not supplying it means external power) | otherwise |
 
