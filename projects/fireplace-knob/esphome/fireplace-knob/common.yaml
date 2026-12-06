@@ -140,7 +140,13 @@ api:
   encryption:
     key: !secret fireplace_knob_api_key
   on_client_connected:
-    - lambda: 'id(stale_ok) = false; id(await_ha) = false;'
+    - lambda: |-
+        id(stale_ok) = false; id(await_ha) = false;
+        // Wake from idle sleep -> HA connected again, for the Reconnect Time sensor.
+        if (id(resume_ms) != 0) {
+          id(reconnect_time).publish_state((millis() - id(resume_ms)) / 1000.0f);
+          id(resume_ms) = 0;
+        }
     - script.execute: render
     # A fireplace on/off that was requested while disconnected fires now.
     - delay: 1500ms
@@ -312,6 +318,9 @@ globals:
   - id: loading_shown       # the loading screen is the active screen
     type: bool
     initial_value: "true"
+  - id: resume_ms           # when the knob woke from idle sleep without HA (0 = not timing)
+    type: uint32_t
+    initial_value: "0"
   - id: await_ha            # woke from idle sleep: overlay + no input until HA is connected again
     type: bool
     initial_value: "false"
@@ -470,6 +479,16 @@ text_sensor:
       - script.execute: render
 
 sensor:
+  # Seconds from a wake out of idle sleep (Wi-Fi was off) until Home Assistant
+  # is connected again. Published on each such wake.
+  - platform: template
+    id: reconnect_time
+    name: Reconnect Time
+    icon: mdi:timer-outline
+    entity_category: diagnostic
+    unit_of_measurement: s
+    accuracy_decimals: 1
+    update_interval: never
   - platform: homeassistant
     id: ha_setpoint
     entity_id: ${climate_entity}

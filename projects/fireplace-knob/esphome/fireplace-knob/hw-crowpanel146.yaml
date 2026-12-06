@@ -73,6 +73,9 @@ esp32:
 
 wifi:
   output_power: 11dB        # lower TX peaks on battery; plenty indoors
+  # Join without the all-channel scan: Wi-Fi is switched off in idle sleep, and
+  # the scan is most of the wait before HA is back after a wake.
+  fast_connect: true
 
 safe_mode:
 
@@ -202,6 +205,7 @@ script:
           id(wifi_id).enable();
           id(disconnected_since_ms) = millis(); id(conn_timed_out) = false;
           id(await_ha) = !api::global_api_server->is_connected();   // overlay + no input until HA is back
+          id(resume_ms) = id(await_ha) ? (millis() | 1u) : 0;       // timed until HA is back (Reconnect Time)
           if (id(stale_ok)) id(got_fp) = id(got_light) = id(got_preset) = id(got_setpoint) = id(got_room) = id(got_flame) = id(got_fan) = true;
           id(go)->execute(1);   // switches the screen to Main (and renders)
 
