@@ -225,8 +225,12 @@ Percentage: coulomb counter (`soc_mah`, `battery_mah` = 2000) persisted per
 whole percent, anchored to full at >= 4.18 V with the charge current tapering
 below 15 mA, also to full while awake on external power with no charge current
 at >= 4.10 V (the charger has finished and does not restart above ~4.1 V), and
-to empty at <= 3.30 V discharging. "Reset Battery Gauge"
-re-seeds it from the resting voltage. Main shows icon + % (hidden when absent).
+to empty at <= 3.30 V discharging. The count is checked against the voltage
+(`knob_lipo_pct` in `knob_helpers.h`: open-circuit voltage via 0.2 ohm, then a
+LiPo curve): at boot the saved count is kept only if it is within 20 points of
+that estimate, and while awake and not charging a count more than 15 points
+off moves toward it at 1 point per minute. "Reset Battery Gauge"
+re-seeds it from the same estimate. Main shows icon + % (hidden when absent).
 Icon: bolt while charging; plug (`mdi:power-plug`, cyan) on external power with
 no charge current (full cell); otherwise the level icon. Sleep shows the same
 bolt or plug, and nothing on battery.

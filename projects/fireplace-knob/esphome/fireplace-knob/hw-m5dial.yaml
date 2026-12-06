@@ -113,8 +113,7 @@ script:
       - lambda: |-
           const float v = id(batt_v);
           if (std::isnan(v)) return;
-          float pct = (v - 3.45f) / (4.15f - 3.45f) * 100.0f;
-          pct = std::min(100.0f, std::max(0.0f, pct));
+          const float pct = knob_lipo_pct(v, std::isnan(id(batt_i)) ? 0.0f : id(batt_i));
           id(soc_mah) = pct / 100.0f * ${battery_mah};
           id(soc_pct_saved) = (int) lroundf(pct);
           ESP_LOGI("batt", "charge counter re-seeded at %.0f%% from %.3f V", pct, v);
@@ -351,7 +350,11 @@ sensor:
             // Charge counter (mAh) with anchors at full and empty.
             if (!absent) {
               if (std::isnan(id(soc_mah))) {
-                if (id(soc_pct_saved) >= 0) id(soc_mah) = id(soc_pct_saved) / 100.0f * ${battery_mah};
+                // The saved count is kept only if the cell voltage agrees with
+                // it: charge used while the board was not counting (unpowered,
+                // hung, cell swapped) would otherwise never be noticed.
+                if (id(soc_pct_saved) >= 0 && fabsf(id(soc_pct_saved) - knob_lipo_pct(v, i_ma)) <= 20.0f)
+                  id(soc_mah) = id(soc_pct_saved) / 100.0f * ${battery_mah};
                 else id(gauge_reseed)->execute();
               }
               if (!first && !std::isnan(id(soc_mah))) {
@@ -364,6 +367,12 @@ sensor:
                 // sleep the board draws a few mA, which looks like external power.
                 if (usb && !charging && v >= 4.10f && id(sleep_state) == 0) id(soc_mah) = ${battery_mah};
                 if (v <= 3.30f && i_ma < 0) id(soc_mah) = 0;                                 // empty
+                // Drift: awake and not charging, a count more than 15 points from
+                // what the voltage says moves toward it at 1 point per minute.
+                if (!charging && i_ma > -400.0f && id(sleep_state) == 0) {
+                  const float gap = knob_lipo_pct(v, i_ma) - id(soc_mah) / ${battery_mah} * 100.0f;
+                  if (fabsf(gap) > 15.0f) id(soc_mah) += (gap > 0 ? 1.0f : -1.0f) * dt_h * 60.0f * 0.01f * ${battery_mah};
+                }
                 id(soc_mah) = std::min((float) ${battery_mah}, std::max(0.0f, id(soc_mah)));
                 int pct = (int) lroundf(id(soc_mah) / ${battery_mah} * 100.0f);
                 if (pct != id(soc_pct_saved)) id(soc_pct_saved) = pct;   // persisted per whole %
