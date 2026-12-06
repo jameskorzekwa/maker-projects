@@ -121,8 +121,8 @@ boot --> LOADING (spinner, "Connecting..." / "Loading fireplace data...")
 | --- | --- | --- |
 | connected | mode or OFF | white |
 | disconnected < 5 s (`quiet`) | unchanged | white |
-| disconnected 5 s .. 30 s (`connecting`) | "Connecting" + spinner | grey |
-| disconnected > 30 s (`conn_timed_out`) | "No HA link" | grey |
+| disconnected >= 5 s (`reconnect_overlay_ms`), data on screen | unchanged; the `conn_overlay` pill ("Connecting to Home Assistant" + spinner) sits over whatever screen is up until the link is back | grey |
+| loading screen (no data yet) > 30 s (`conn_timed_out`) | loading screen error text; "No HA link" | grey |
 | connected, fireplace entity not on/off | "Fireplace offline" | - |
 
 `disconnected_since_ms` is reset on boot, on every API disconnect and in

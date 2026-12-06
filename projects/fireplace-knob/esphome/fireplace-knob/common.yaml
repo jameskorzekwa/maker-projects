@@ -94,6 +94,7 @@ substitutions:
   txt_wait_data: "Loading fireplace data..."
   txt_wait_data_failed: "Connected, but no fireplace data"
   connect_timeout_s: "30"   # spinner -> error after this long without HA
+  reconnect_overlay_ms: "5000"  # HA link down this long -> "Connecting to Home Assistant" overlay
   arc_radius: "200"               # radius of the settings icon arc (ui-*.yaml overrides)
   sleep_brightness_default: "25"
   plugged_sleep_brightness_default: "60"   # Sleep screen on external power (knobs with a battery)
@@ -976,11 +977,13 @@ script:
           const bool connected = api::global_api_server->is_connected();
           id(last_connected) = connected;
           // Short link drops (HA reconnecting after a wake) are not surfaced at
-          // all; after 5 s the status row says "Connecting", after the timeout
-          // "No HA". Values stay on screen throughout.
-          const bool quiet = !connected && (millis() - id(disconnected_since_ms)) < 5000u;
+          // all; after reconnect_overlay_ms the "Connecting to Home Assistant"
+          // overlay (conn_overlay, shown by the 250 ms interval) sits over
+          // whatever screen is up. Values stay on screen throughout. Only the
+          // loading screen's timeout (no data yet) reports "No HA".
+          const bool quiet = !connected && (millis() - id(disconnected_since_ms)) < ${reconnect_overlay_ms}u;
           const bool connecting = !connected && !id(conn_timed_out) && !quiet;
-          const bool conn_issue = !connected && !quiet;
+          const bool conn_issue = !connected && !quiet && !connecting;
           std::string fp = id(ha_fireplace).state;
           const bool fp_on = fp == "on";
           const bool fp_known = fp == "on" || fp == "off";
@@ -1006,10 +1009,9 @@ script:
 
           // ---- status rows (Main and Set Point) ----
           const char *st_icon = fp_on ? "\U000F0238" : "\U000F1722";
-          const char *st_text = connecting ? "Connecting" : conn_issue ? "${txt_no_ha}" : !fp_known ? "${txt_fp_offline_short}" : fp_on ? MODE_MC[m] : "OFF";
-          // Spinner next to the status while (re)connecting; the flame icon hides meanwhile.
-          if (connecting) { lv_obj_remove_flag(id(conn_spinner), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(status_icon_m), LV_OBJ_FLAG_HIDDEN); }
-          else { lv_obj_add_flag(id(conn_spinner), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(status_icon_m), LV_OBJ_FLAG_HIDDEN); }
+          const char *st_text = conn_issue ? "${txt_no_ha}" : !fp_known ? "${txt_fp_offline_short}" : fp_on ? MODE_MC[m] : "OFF";
+          // (Re)connecting is shown by the overlay, not in the status row.
+          lv_obj_add_flag(id(conn_spinner), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(status_icon_m), LV_OBJ_FLAG_HIDDEN);
           lv_obj_t *sicons[] = {id(status_icon_m), id(status_icon_v)};
           lv_obj_t *stexts[] = {id(status_text_m), id(status_text_v)};
           for (int i = 0; i < 2; i++) {
@@ -1060,8 +1062,7 @@ script:
           // Fan + light as icons: "<fan> 4   <bulb>" (bulb lit = light on).
           // main_info carries the connection / fireplace-offline messages instead.
           const bool show_msg = conn_issue || !fp_known;
-          if (connecting) lv_label_set_text(id(main_info), "${txt_connecting}");
-          else if (conn_issue) lv_label_set_text(id(main_info), "${txt_conn_failed}");
+          if (conn_issue) lv_label_set_text(id(main_info), "${txt_conn_failed}");
           else if (!fp_known) lv_label_set_text(id(main_info), "${txt_fp_offline}");
           // The message line sits at the bottom, where the battery is: hide the battery under it.
           if (show_msg) { lv_obj_remove_flag(id(main_info), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(main_stats), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(main_batt), LV_OBJ_FLAG_HIDDEN); }
@@ -1231,8 +1232,7 @@ script:
               else lv_obj_add_flag(id(value_label), LV_OBJ_FLAG_HIDDEN);
               lv_obj_add_flag(id(mode_label), LV_OBJ_FLAG_HIDDEN);
             }
-            if (connecting) lv_label_set_text(id(sub_label), "${txt_connecting}");
-            else if (conn_issue) lv_label_set_text(id(sub_label), "${txt_conn_failed}");
+            if (conn_issue) lv_label_set_text(id(sub_label), "${txt_conn_failed}");
             else if (!fp_known && view != 1) lv_label_set_text(id(sub_label), "${txt_fp_offline}");
             lv_obj_set_style_arc_color(id(ring), lv_color_hex(accent), LV_PART_INDICATOR);
             lv_obj_set_style_text_color(id(title_icon), lv_color_hex(accent), 0);
@@ -1253,6 +1253,18 @@ interval:
           // order of connect/disconnect events during a reconnect.
           if (api::global_api_server->is_connected() != id(last_connected))
             id(render)->execute();
+          // "Connecting to Home Assistant" overlay: over any screen once the link
+          // has been down for reconnect_overlay_ms. Not on the loading screen
+          // (it says so itself) and not while the board sleeps with Wi-Fi off.
+          {
+            const bool want = !id(loading_shown) && !id(idle_sleeping) && !api::global_api_server->is_connected() &&
+                              (now - id(disconnected_since_ms)) >= ${reconnect_overlay_ms}u;
+            if (want == lv_obj_has_flag(id(conn_overlay), LV_OBJ_FLAG_HIDDEN)) {
+              if (want) lv_obj_remove_flag(id(conn_overlay), LV_OBJ_FLAG_HIDDEN);
+              else lv_obj_add_flag(id(conn_overlay), LV_OBJ_FLAG_HIDDEN);
+              id(render)->execute();
+            }
+          }
           // Connecting spinner -> error after connect_timeout_s without HA.
           if (id(loading_shown) && !id(conn_timed_out) &&
               (now - id(disconnected_since_ms)) >= ${connect_timeout_s}u * 1000u) {
