@@ -320,9 +320,12 @@ globals:
   - id: on_usb              # external power present (boards that can tell); false otherwise
     type: bool
     initial_value: "false"
-  - id: bl_plugged          # backlight was last set for "battery fitted, on external power"
+  - id: bl_plugged          # last accepted "battery fitted, on external power" state
     type: bool
     initial_value: "false"
+  - id: plug_change_ms      # when that state was first seen to differ (0 = it does not)
+    type: uint32_t
+    initial_value: "0"
 
 # ------------------------------------------------------------------
 # Home Assistant: settings exposed on the device page
@@ -498,7 +501,7 @@ script:
           if (!id(loading_shown) && (id(page) == 0 || (id(page) == 9 && id(bright_step) == 1))) pct = id(sleep_brightness).state;
           // Battery fitted and on external power: the Sleep screen uses its own
           // (brighter) setting. Not while editing the Sleep brightness.
-          if (!id(loading_shown) && id(page) == 0 && id(on_usb) && !id(battery_absent)) {
+          if (!id(loading_shown) && id(page) == 0 && id(bl_plugged)) {
             const float pl = id(plugged_sleep_brightness).state;
             if (!std::isnan(pl)) pct = pl;
           }
@@ -1244,10 +1247,21 @@ interval:
             knob_wifi_power_save(true);
             id(apply_backlight)->execute();
           }
-          // Plugged in / unplugged: the Sleep screen changes brightness.
+          // Plugged in / unplugged (knobs with a battery): wake, show Main and
+          // restart the idle timers; the Sleep screen also changes brightness.
           {
             const bool pl = id(on_usb) && !id(battery_absent);
-            if (pl != id(bl_plugged)) { id(bl_plugged) = pl; id(apply_backlight)->execute(); }
+            // Only a change that lasts 2.5 s while awake counts: in idle sleep
+            // the board draws so little that it reads as external power, and
+            // that reading is still there for a moment after a wake.
+            if (id(idle_sleeping) || pl == id(bl_plugged)) id(plug_change_ms) = 0;
+            else if (id(plug_change_ms) == 0) id(plug_change_ms) = now | 1u;
+            else if ((now - id(plug_change_ms)) >= 2500u) {
+              id(plug_change_ms) = 0;
+              id(bl_plugged) = pl;
+              if (id(loading_shown)) id(apply_backlight)->execute();
+              else { id(wake)->execute(); id(go)->execute(1); }
+            }
           }
           const uint32_t idle = (now - id(last_activity_ms)) / 1000;
           // Battery: hand over to the board's idle-sleep (Dial: light sleep,
