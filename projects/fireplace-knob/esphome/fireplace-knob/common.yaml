@@ -162,6 +162,38 @@ api:
 ota:
   - platform: esphome
     password: !secret fireplace_knob_ota_password
+    # "Installing update NN%" over whatever screen is showing. The upload
+    # blocks the main loop, so nothing here may wait for it: the backlight is
+    # written straight to its output and LVGL is told to draw now.
+    on_begin:
+      - lambda: |-
+          id(toast_until_ms) = 0;
+          lv_label_set_text(id(toast_label), "Installing\nupdate");
+          lv_obj_remove_flag(id(toast), LV_OBJ_FLAG_HIDDEN);
+          float pct = id(awake_brightness).state;
+          if (std::isnan(pct) || pct < 10) pct = 100;
+          id(bl_pwm).set_level(pct / 100.0f);
+          lv_refr_now(NULL);
+    on_progress:
+      - lambda: |-
+          static int shown = -1;
+          const int step = ((int) x) / 5;
+          if (step == shown) return;
+          shown = step;
+          char t[32];
+          snprintf(t, sizeof(t), "Installing\nupdate %d%%", step * 5);
+          lv_label_set_text(id(toast_label), t);
+          lv_refr_now(NULL);
+    on_end:
+      - lambda: |-
+          lv_label_set_text(id(toast_label), "Update done\nRestarting");
+          lv_refr_now(NULL);
+    on_error:
+      - lambda: |-
+          lv_label_set_text(id(toast_label), "Update\nfailed");
+          id(toast_until_ms) = millis() + 4000;
+          lv_refr_now(NULL);
+          id(apply_backlight)->execute();
 # ------------------------------------------------------------------
 # State
 # ------------------------------------------------------------------
