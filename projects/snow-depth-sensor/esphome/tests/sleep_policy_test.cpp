@@ -56,10 +56,34 @@ int main() {
   const auto retained = memory;
   for (float invalid : {NAN_VALUE, std::numeric_limits<float>::infinity(),
                         -1.0f, 0.0f, 300.0f / 25.4f, 5000.0f / 25.4f}) {
-    assert(cycle(memory, invalid, 30) == 180);
+    assert(cycle(memory, invalid, 30) == 30);
     assert(memory.reference_inches == retained.reference_inches);
     assert(memory.hold_cycles == retained.hold_cycles);
   }
+  // Failed acquisition respects only a valid, shorter forecast; it never
+  // converts a clear forecast into six-hour sleep or consumes local memory.
+  for (float minutes : {30.0f, 60.0f, 180.0f, 360.0f}) {
+    SleepPolicy missing;
+    forecast(missing, minutes);
+    assert(missing.decide(true, NOW).minutes ==
+           (minutes <= 60 ? minutes : 180));
+    assert(missing.decide(false, NOW).minutes == 180);
+    missing.forecast_valid_until(NOW - 200);
+    assert(missing.decide(true, NOW).minutes == 180);
+  }
+  for (float invalid : {0.0f, -30.0f, 15.0f, 59.9f, NAN_VALUE,
+                        std::numeric_limits<float>::infinity()}) {
+    SleepPolicy missing;
+    forecast(missing, invalid);
+    assert(missing.decide(true, NOW).minutes == 180);
+  }
+  SleepPolicy missing_forecast;
+  assert(missing_forecast.decide(true, NOW).minutes == 180);
+  missing_forecast.forecast_minutes(30);
+  assert(missing_forecast.decide(true, NOW).minutes == 180);
+  SleepPolicy missing_minutes;
+  missing_minutes.forecast_valid_until(NOW + 2100);
+  assert(missing_minutes.decide(true, NOW).minutes == 180);
   SleepPolicy once;
   memory = once.observe_distance(32.2047f, memory);
   auto repeated = once.observe_distance(32.2047f, memory);

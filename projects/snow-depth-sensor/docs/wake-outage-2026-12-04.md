@@ -350,3 +350,38 @@ error from charging or parasitic-load problems. James has said he cannot
 measure voltage himself; arrange an appropriate physical measurement route
 with him rather than repeating unsupported firmware changes or claiming that
 cold is the proven cause. Sustained outdoor validation remains open.
+
+## December 6 failed acquisition during snowfall
+
+At **02:07:05 UTC** the node woke by timer and published **3.944 V** but no
+valid distance. HA snow became unavailable at that time, not because the
+device had stopped waking. The node selected **180 minutes / `missing distance`**
+at **02:07:33**, while HA's forecast helper requested **30 minutes**.
+The source selected the missing-distance fallback before considering even a
+valid shorter forecast.
+
+The focused policy correction preserves the forecast freshness checks and
+normal successful-acquisition policy: missing distance now uses **30 or 60
+minutes** when that interval comes from a valid forecast; otherwise it uses
+**180 minutes**. Failed acquisition never permits six-hour sleep and never
+consumes accumulation-hold memory. Sampling, calibration, maintenance battery
+telemetry and unavailable-on-invalid-distance behavior are unchanged.
+This fixes excessive retry delay, not the underlying invalid or inaccurate
+ultrasonic measurement. Source/test success does not establish live deployment.
+
+James confirmed his **at-most-3.5-inch** snow observation was directly below
+the sensor, while the node had reported 5.0 inches. He also measured roughly
+**30.25 inches from the cone's outer rim to "ground"**. Whether that endpoint
+was the snow surface or underlying ground remains unconfirmed; the internal
+measurement datum was not established. Do not use this ambiguous measurement
+to overwrite the retained calibration.
+
+Manufacturer follow-up: [datasheet 11500ai](https://cdn.shopify.com/s/files/1/0550/8091/0899/files/11500.pdf?v=1776367207),
+pages 5 and 9, places full-horn range zero at the housing/thread junction,
+nominally **2.00 inches behind the front rim**. For the documented MB7389-100
+housing, James's rim measurement therefore corresponds to roughly **32.25
+inches** to the same target surface. The earlier conversational request for
+the sensor's "front face" was imprecise. A fixed housing offset cancels in a
+baseline established from electronic range plus known snow depth; it is not
+an automatic explanation for the changed snow reading. The tape endpoint
+and the measurement discrepancy remain unresolved.
