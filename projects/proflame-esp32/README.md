@@ -87,6 +87,14 @@ connection does not count as HA. Manual operation is unaffected.
 The thermostat selection is no longer restored after an ESP32 reboot:
 select Thermostat/Smart again explicitly after OTA or power loss.
 
+**Wi-Fi watchdog (2026-12-06).** The board restarts itself after 15 minutes
+without Wi-Fi (`wifi: reboot_timeout: 15min`); before, it never did, and on
+2026-12-06 it stayed off the network from 22:26 UTC (on a -86 dBm link to the
+Living Room AP) until it was power-cycled. A restart writes nothing to the IFC,
+so a fire burning in Manual keeps burning. Home Assistant being unreachable
+with Wi-Fi up does not restart it (`api: reboot_timeout: 0s`). The **Restart
+Reason** diagnostic sensor shows why the last restart happened.
+
 **No delivery timeout (James, 2026-12-03).** The sensor (GL Technologies LWR02,
 Matter, AAA battery) reports only when its reading moves by about 0.3 °C: 15
 value changes in the week to 2026-12-03, often hours apart, temperature and
