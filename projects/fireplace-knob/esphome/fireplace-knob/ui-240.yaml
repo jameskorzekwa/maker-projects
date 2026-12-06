@@ -183,14 +183,27 @@ lvgl:
             text: "\U000F1722"
             text_font: font_icons_sleep
             text_color: 0xFFFFFF
-        - label:
-            id: sleep_charging
+        - obj:
+            id: sleep_batt       # battery icon + % (same place as on Main)
             align: CENTER
             y: 92
-            text: "\U000F0084"
-            text_font: font_icons_small
-            text_color: 0x38BDF8
+            width: SIZE_CONTENT
+            height: SIZE_CONTENT
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
             hidden: true
+            layout:
+              type: flex
+              flex_flow: ROW
+              flex_align_main: CENTER
+              flex_align_cross: CENTER
+              flex_align_track: CENTER
+              pad_column: 3
+            widgets:
+              - label: {id: sleep_batt_icon, text: "\U000F0079", text_font: font_icons_small, text_color: 0x4ADE80}
+              - label: {id: sleep_batt_text, text: "", text_font: font_hint, text_color: 0xFFFFFF}
         - label:
             id: sleep_set        # same place and text as main_set
             align: CENTER
