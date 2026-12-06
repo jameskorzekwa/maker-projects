@@ -119,8 +119,8 @@ firmware: + = into the battery. First reading on USB: +108.6 mA, 3.772 V.
   Dial always draws ≥ 60 mA from the cell when on battery).
 - Percentage = coulomb count of the `battery_mah` (2,000) pack, snapped to
   100 % when charge terminates (≥ 4.18 V, < 15 mA) and to 0 % at 3.30 V;
-  seeded from a rough OCV table (3.45 V = 0 %, 4.15 V = 100 %) and persisted
-  per whole percent. "Reset Battery Gauge" button re-seeds it.
+  seeded from, and checked against, a load-compensated LiPo voltage curve
+  (`knob_lipo_pct`) and persisted per whole percent. "Reset Battery Gauge" button re-seeds it.
 - The INA219 is powered from the cell (~0.7 mA idle), so the firmware writes
   its power-down mode before releasing the power latch and re-initialises it
   if the board turns out to be on USB.

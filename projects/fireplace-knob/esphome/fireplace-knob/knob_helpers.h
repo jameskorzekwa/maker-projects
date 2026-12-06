@@ -25,3 +25,19 @@ static inline int settings_rows(int *rows, bool fireplace_on, int mode_sel) {
   rows[n++] = 9;
   return n;
 }
+
+// State of charge (%) of a 1S LiPo from its voltage. The reading is first
+// corrected to the open-circuit voltage with the cell + protection + lead
+// resistance (about 0.2 ohm: 4.036 V at rest, 4.016 V at 88 mA, 4.000 V at
+// 184 mA on the basement knob), so it holds under load and while charging.
+// i_ma: + = into the cell.
+static inline float knob_lipo_pct(float v_cell, float i_ma) {
+  static const float V[] = {3.30f, 3.45f, 3.60f, 3.68f, 3.74f, 3.77f, 3.79f, 3.82f, 3.87f, 3.92f, 3.98f, 4.06f, 4.15f};
+  static const float P[] = {0.0f,  3.0f,  7.0f,  10.0f, 20.0f, 30.0f, 40.0f, 50.0f, 60.0f, 70.0f, 80.0f, 90.0f, 100.0f};
+  const int n = sizeof(V) / sizeof(V[0]);
+  const float voc = v_cell - (i_ma / 1000.0f) * 0.20f;
+  if (voc <= V[0]) return 0.0f;
+  for (int k = 1; k < n; k++)
+    if (voc <= V[k]) return P[k - 1] + (P[k] - P[k - 1]) * (voc - V[k - 1]) / (V[k] - V[k - 1]);
+  return 100.0f;
+}
