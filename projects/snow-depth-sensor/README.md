@@ -171,6 +171,13 @@ snow_depth_inches = max(0, (bare_ground_mm - current_distance_mm) / 25.4)
 
 Use the stable sensor reading over bare ground as the baseline, not a tape measurement. Reject 5000 mm ("no target") and values at or below 300 mm (min-range clamp); the firmware already does both. Home Assistant template sensors use retained numeric readings only within their freshness window; missing or expired inputs become unavailable. The deployed adaptive policy uses unrounded filtered distance for its cumulative 0.5-inch accumulation threshold, not the rounded HA snow-depth helper.
 
+Missing-distance retry policy: a valid current snowfall forecast requests
+30 minutes, and a valid snow-risk forecast requests 60 minutes even when
+acquisition failed. Without either fresh forecast, missing distance still
+uses 180 minutes, never six hours. No invalid range is published as snow and
+failed acquisition does not consume persistent accumulation-hold cycles.
+This corrects the previous unconditional three-hour failure fallback.
+
 With snow present, calibration instead uses a freshly measured
 depth directly beneath the sensor: `baseline = fresh distance + known depth`.
 The 6.5-inch commissioning used a new five-frame capture after request

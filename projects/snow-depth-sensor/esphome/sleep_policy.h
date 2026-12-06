@@ -81,8 +81,14 @@ class SleepPolicy {
            static_cast<double>(valid_until_) <= static_cast<double>(now) + 3600.0;
   }
   SleepDecision decide(bool clock_valid, uint32_t now) const {
-    // A failed range never permits six-hour sleep or consumes the local hold.
-    if (!sample_received_) return {180, "missing distance"};
+    // A failed range never permits six-hour sleep or consumes the local hold,
+    // but must not suppress a fresh forecast's shorter snowfall/risk interval.
+    if (!sample_received_) {
+      if (valid_forecast(clock_valid, now) && forecast_minutes_ <= 60)
+        return {static_cast<uint16_t>(forecast_minutes_),
+                "missing distance; forecast retry"};
+      return {180, "missing distance"};
+    }
     if (holding_) return {30, "local accumulation hold"};
     if (!valid_forecast(clock_valid, now)) return {180, "forecast unavailable"};
     const auto minutes = static_cast<uint16_t>(forecast_minutes_);
