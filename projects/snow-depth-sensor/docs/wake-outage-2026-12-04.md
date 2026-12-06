@@ -293,3 +293,60 @@ Pending owner action is physical charger disconnection and remounting at the
 original position, guided one step at a time, followed by an actual fresh
 outdoor snow reading and natural wakes. Do not recalibrate for this return.
 The underlying supply/charging cause of the outage remains unproven.
+
+## Outdoor return and three timer wakes (December 5–6 UTC)
+
+This supersedes the pending-placement status above. James confirmed USB-C
+disconnected, original outdoor height/alignment restored, and solar reconnected.
+He then reported a power cycle. No recalibration or automatic USB-detection
+policy was introduced; maintenance remained OFF.
+
+- **Dec 5 23:39:44:** power-on report, **3.990 V / 82% estimated**,
+  **2.5 in** snow, unchanged **38.586616516 in** baseline. The device selected
+  **30 minutes / `local accumulation hold`**. Weather returned HTTP 200,
+  `no-store`, and `{"depth":2.5,"unit":"in"}` at 23:40:25.
+- **Dec 6 00:08:48–55:** first timer wake, cause **4**, reset reason
+  **`exiting deep sleep mode`**, with fresh sleep diagnostics. Raw battery
+  value and helper timestamp did not advance. A watcher incorrectly requiring
+  a changed battery timestamp ended without declaring success; this was a
+  verification-condition limitation, not evidence that the timer wake failed.
+  No fresh battery sample is claimed for this wake.
+- **00:38:18–22:** second timer wake observed through the native API. The
+  current boot reported **3.966 V**, **5.0 in** snow, unchanged baseline,
+  cause **4**, deep-sleep reset reason, maintenance OFF, and another
+  **30-minute accumulation hold**. Clean disconnect observed at 00:38:22.
+  The observer subscribed to states, so it could satisfy the firmware's
+  subscription gate; its timing is not an unassisted HA-only timing test.
+  HA independently showed **79%**, battery reading time **00:38:15**, and
+  Weather returned `{"depth":5,"unit":"in"}`. Snow depth is a sensor report,
+  not an independently remeasured depth.
+- **01:07:50–56:** third timer wake. A non-subscribing native observer connected
+  but reached its bounded deadline before capturing disconnect; do not claim
+  a clean disconnect from that run. HA confirmed cause **4**, **3.942 V / 76%**,
+  reading time **01:07:50**, **5.0 in** snow, maintenance OFF, unchanged
+  calibration, and a new **30-minute accumulation hold** selection.
+
+From outdoor return to the third wake, reported voltage fell **48 mV**.
+This does not measure six percentage points of consumed capacity. Forecast
+entities read at approximately 01:08 UTC reported **27–28°F**, but there is no
+battery-temperature measurement. Cooling, post-charge voltage settling,
+ADC/divider error and actual consumption remain unresolved contributors.
+Three timer wakes do not establish overnight reliability or resolve the
+previous supply cutoff.
+
+### Correction: charger DONE is not verified full battery capacity
+
+The agent's conversational claim that the pack was "full" was too strong.
+The evidence establishes that the charger's DONE signal was observed, not
+independently verified full charge, accurate ADC voltage, usable capacity,
+or correct charge termination. The generic helper maps about **4.05 V to 90%**
+and **4.20 V to 100%**. The difference between DONE and the reported voltage
+is still unexplained; do not redefine 4.05 V as 100% merely to hide it.
+
+Remote readings alone cannot calibrate the voltage divider or establish
+battery current. Independent pack-terminal voltage compared with simultaneous
+telemetry, and sleep/awake current measurements, would distinguish sensing
+error from charging or parasitic-load problems. James has said he cannot
+measure voltage himself; arrange an appropriate physical measurement route
+with him rather than repeating unsupported firmware changes or claiming that
+cold is the proven cause. Sustained outdoor validation remains open.
