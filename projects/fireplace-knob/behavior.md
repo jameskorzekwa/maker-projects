@@ -199,6 +199,10 @@ USB rules:
   the CrowPanel-style Display Off does not apply).
 - Unplugging USB restarts the idle clock (`last_activity_ms`), so the 30 s /
   10 min countdowns start from the unplug.
+- Plugging in or unplugging (a change of `on_usb` with a battery fitted that
+  lasts 2.5 s while awake, `bl_plugged`) wakes the knob, shows Main and
+  restarts the idle timers. Readings during idle sleep are ignored: the board
+  then draws so little that it looks like external power.
 - A power-off attempt on USB is harmless: `board_power_off` returns, the latch
   is re-asserted and the INA219 re-initialised, and the board resumes.
 
