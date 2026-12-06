@@ -211,7 +211,7 @@ lvgl:
         - label:
             id: load_err_icon
             align: CENTER
-            y: -107
+            y: -140
             text: "\U000F0026"
             text_font: font_icons_sleep
             text_color: 0xFF4A2A
@@ -219,32 +219,32 @@ lvgl:
         - label:
             id: load_err_title
             align: CENTER
-            y: -16
-            width: 400
+            y: -67
+            width: 427
             text_align: CENTER
             text: ""
-            text_font: font_title
+            text_font: font_toast
             text_color: 0xFFFFFF
             hidden: true
         - label:
             id: load_err_detail
             align: CENTER
-            y: 45
-            width: 333
+            y: 13
+            width: 387
             text_align: CENTER
             long_mode: WRAP
             text: ""
-            text_font: font_hint
+            text_font: font_sub
             text_color: 0x9A9A9A
             hidden: true
         - label:
             id: load_err_hint
             align: CENTER
-            y: 139
-            width: 373
+            y: 123
+            width: 347
             text_align: CENTER
-            text: "Tap: retry   Hold: restart"
-            text_font: font_hint
+            text: "Tap: retry\nHold: restart"
+            text_font: font_sub
             text_color: 0xFF7A1A
             hidden: true
     # ================= Sleep =================
