@@ -183,7 +183,7 @@ lvgl:
             y: -105
             text: "\U000F1722"
             text_font: font_icons_sleep
-            text_color: 0x5A5A5A
+            text_color: 0xFFFFFF
         - label:
             id: sleep_charging
             align: CENTER
@@ -201,7 +201,7 @@ lvgl:
             long_mode: CLIP
             text: ""
             text_font: font_title
-            text_color: 0x9A9A9A
+            text_color: 0xFFFFFF
         - label:
             id: sleep_temp
             align: CENTER

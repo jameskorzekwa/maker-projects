@@ -986,7 +986,8 @@ script:
 
           // ---- Sleep: big flame (on) or crossed flame (off), readable from afar ----
           lv_label_set_text(id(sleep_flame), fp_on ? "\U000F0238" : "\U000F1722");
-          lv_obj_set_style_text_color(id(sleep_flame), lv_color_hex(fp_on ? ORANGE : GREY), 0);
+          // Off: the same colour as the temperature (grey was unreadable at the Sleep brightness).
+          lv_obj_set_style_text_color(id(sleep_flame), lv_color_hex(fp_on ? ORANGE : fresh_ui ? WHITE : GREY), 0);
           lv_obj_remove_flag(id(sleep_flame), LV_OBJ_FLAG_HIDDEN);
 
           // ---- Main ----
@@ -995,7 +996,7 @@ script:
           lv_label_set_text(id(main_set), buf);
           lv_label_set_text(id(sleep_set), buf);   // Sleep shows the same set point / flame line
           lv_obj_set_style_text_color(id(main_set), lv_color_hex(!fresh_ui ? GREY : fp_on ? ORANGE : SUB), 0);
-          lv_obj_set_style_text_color(id(sleep_set), lv_color_hex(!fresh_ui ? GREY : fp_on ? ORANGE : SUB), 0);
+          lv_obj_set_style_text_color(id(sleep_set), lv_color_hex(!fresh_ui ? GREY : fp_on ? ORANGE : WHITE), 0);
           // Fan + light as icons: "<fan> 4   <bulb>" (bulb lit = light on).
           // main_info carries the connection / fireplace-offline messages instead.
           const bool show_msg = conn_issue || !fp_known;
