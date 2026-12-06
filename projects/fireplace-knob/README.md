@@ -153,6 +153,7 @@ over USB.
 | Date | Change |
 | --- | --- |
 | 2026-11-07 | Initial firmware for the living-room fireplace, flashed over USB and adopted in HA ("Allow actions" enabled). |
+| 2026-12-06 | Mode is kept across off/on. Both fireplaces report `Manual` for a moment while turning off (and on), and the knob adopted it, so the next turn-on lit in Manual. A reported mode is now adopted only after it has lasted 6 s while the fireplace is burning (`sync_mode`, `mode_settle_ms`), and reports are ignored for 12 s after the knob lights the fireplace. |
 | 2026-12-06 | Hold to turn the fireplace on/off now counts down from 2 instead of 3 (`hold_count`), about 2 s in total, on every knob. |
 | 2026-12-03 | Basement CrowPanel 1.46: one step per knob click. Its encoder clicks every half quadrature cycle, and ESPHome's default `resolution: 1` counted only whole cycles, so two clicks made one step. `hw-crowpanel146.yaml` now sets `resolution: 2`. Basement set point now moves in whole 1° steps like the living room (was 0.5°); a set point left between whole degrees snaps to the next whole degree on the first click. |
 | 2026-12-01 | Turn-to-open fix: the 2026-11-20 settle window slid forward with every click, so a steady turn (or turns with short pauses) was swallowed and never changed the value. Now only the opening click (plus clicks within a fixed 150 ms of it) is ignored; every later click changes the set point/flame. |
