@@ -1251,12 +1251,15 @@ interval:
           // restart the idle timers; the Sleep screen also changes brightness.
           {
             const bool pl = id(on_usb) && !id(battery_absent);
-            // Only a change that lasts 2.5 s while awake counts: in idle sleep
-            // the board draws so little that it reads as external power, and
-            // that reading is still there for a moment after a wake.
+            // Charge current (plugged in) and the cell supplying the board
+            // (unplugged) are unmistakable: act at once. "External power"
+            // without charge current must last 2.5 s first: in idle sleep the
+            // board draws so little that it reads as external power, and that
+            // reading is still there for a moment after a wake.
+            const bool sure = !pl || id(battery_charging);
             if (id(idle_sleeping) || pl == id(bl_plugged)) id(plug_change_ms) = 0;
-            else if (id(plug_change_ms) == 0) id(plug_change_ms) = now | 1u;
-            else if ((now - id(plug_change_ms)) >= 2500u) {
+            else if (!sure && id(plug_change_ms) == 0) id(plug_change_ms) = now | 1u;
+            else if (sure || (now - id(plug_change_ms)) >= 2500u) {
               id(plug_change_ms) = 0;
               id(bl_plugged) = pl;
               if (id(loading_shown)) id(apply_backlight)->execute();
