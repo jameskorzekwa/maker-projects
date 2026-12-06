@@ -14,8 +14,57 @@ substitutions:
   light_switch: switch.basement_fireplace_light
   temp_step: "1.0"
   temp_format: "%.0f"
+  ui_rotation_ccw_deg: "3.0"   # whole UI turned this many degrees counter-clockwise
 
 packages:
   common: !include fireplace-knob/common.yaml
   hardware: !include fireplace-knob/hw-crowpanel146.yaml
   ui: !include fireplace-knob/ui-360.yaml
+
+# --- UI rotation -------------------------------------------------------------
+# The panel does not sit exactly upright in the housing, so the whole UI is
+# turned `ui_rotation_ccw_deg` degrees counter-clockwise about the screen
+# centre. The widgets of each page (and the top-layer toast) are moved into a
+# full-screen container that carries the LVGL transform.
+globals:
+  - id: ui_rot_wrapped
+    type: bool
+    initial_value: "false"
+
+script:
+  - id: ui_rotation_apply
+    then:
+      - lambda: |-
+          if (id(ui_rot_wrapped)) return;
+          lv_obj_t *roots[5] = {id(page_loading)->obj, id(page_sleep)->obj,
+                                id(page_main)->obj, id(page_value)->obj,
+                                lv_layer_top()};
+          // LVGL rotation is clockwise in 0.1 deg units.
+          const int32_t rot = (int32_t) lroundf(-(${ui_rotation_ccw_deg}) * 10.0f);
+          for (int r = 0; r < 5; r++) {
+            lv_obj_t *scr = roots[r];
+            lv_obj_t *c = lv_obj_create(scr);
+            lv_obj_remove_style_all(c);
+            lv_obj_set_size(c, 360, 360);
+            lv_obj_set_pos(c, 0, 0);
+            lv_obj_remove_flag(c, LV_OBJ_FLAG_SCROLLABLE);
+            lv_obj_remove_flag(c, LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_set_style_transform_pivot_x(c, 180, 0);
+            lv_obj_set_style_transform_pivot_y(c, 180, 0);
+            while (lv_obj_get_child_count(scr) > 1) {
+              lv_obj_t *ch = lv_obj_get_child(scr, 0);
+              if (ch == c) break;
+              lv_obj_set_parent(ch, c);
+            }
+            lv_obj_set_style_transform_rotation(c, rot, 0);
+          }
+          id(ui_rot_wrapped) = true;
+
+interval:
+  - interval: 2s
+    then:
+      - if:
+          condition:
+            lambda: "return !id(ui_rot_wrapped);"
+          then:
+            - script.execute: ui_rotation_apply
