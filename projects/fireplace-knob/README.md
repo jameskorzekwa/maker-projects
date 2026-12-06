@@ -50,6 +50,7 @@ the rules that keep them working are in [`behavior.md`](behavior.md).
 | --- | --- |
 | **Awake Brightness** (10–100 %, default 100) | Backlight on every screen except Sleep |
 | **Sleep Brightness** (0–100 %, default 25) | Backlight on the Sleep screen; set to 0 for a dark screen at night |
+| **Sleep Brightness Plugged In** (0–100 %, default 60) | Backlight on the Sleep screen while a knob with a battery is charging or on external power |
 | **Room Temperature Source** | `Fireplace` (the remote's reading, default) or `Living room` (`sensor.main_floor_temperature`). Falls back to the fireplace reading if the chosen sensor is unavailable. The option list is compiled into the firmware (`alt_temp_entity`/`alt_temp_label` substitutions); adding a sensor needs a rebuild. |
 
 All three are remembered across reboots and can be changed from the knob
@@ -153,6 +154,7 @@ over USB.
 | Date | Change |
 | --- | --- |
 | 2026-11-07 | Initial firmware for the living-room fireplace, flashed over USB and adopted in HA ("Allow actions" enabled). |
+| 2026-12-06 | Sleep screen is brighter on external power: knobs with a battery fitted use **Sleep Brightness Plugged In** (HA setting, default 60 %) on the Sleep screen while charging or plugged in; on battery the normal Sleep Brightness applies. |
 | 2026-12-06 | Battery percentage checked against the cell voltage. The charge counter alone read 96 % at 3.5 V after a night in which the knob drained without counting. The saved count is now kept at boot only if it is within 20 points of the voltage-based estimate (`knob_lipo_pct`: open-circuit voltage from 0.2 Ω, LiPo curve), a count more than 15 points off drifts toward it at 1 point/minute while awake, and re-seeding uses the same curve instead of a straight 3.45-4.15 V line. |
 | 2026-12-06 | Sleep screen: the crossed-flame icon and the set point / flame line are now white like the temperature (they were dark grey and unreadable at the Sleep brightness); both stay orange while the fireplace is on. Basement UI rotation set to 2° counter-clockwise. |
 | 2026-12-06 | Basement knob UI rotated 3° counter-clockwise (`ui_rotation_ccw_deg` in `fireplace-knob-basement.yaml`) to line up with the housing. |

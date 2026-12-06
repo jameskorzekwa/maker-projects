@@ -96,6 +96,7 @@ substitutions:
   connect_timeout_s: "30"   # spinner -> error after this long without HA
   arc_radius: "200"               # radius of the settings icon arc (ui-*.yaml overrides)
   sleep_brightness_default: "25"
+  plugged_sleep_brightness_default: "60"   # Sleep screen on external power (knobs with a battery)
 
 esphome:
   name: ${device_name}
@@ -319,6 +320,9 @@ globals:
   - id: on_usb              # external power present (boards that can tell); false otherwise
     type: bool
     initial_value: "false"
+  - id: bl_plugged          # backlight was last set for "battery fitted, on external power"
+    type: bool
+    initial_value: "false"
 
 # ------------------------------------------------------------------
 # Home Assistant: settings exposed on the device page
@@ -348,6 +352,22 @@ number:
     max_value: 100
     step: 5
     initial_value: ${sleep_brightness_default}
+    restore_value: true
+    optimistic: true
+    set_action:
+      - lambda: 'id(apply_backlight)->execute();'
+  # Sleep-screen brightness while a battery-powered knob is on external power
+  # (charging, or plugged in with a full cell): no need to save the cell.
+  - platform: template
+    id: plugged_sleep_brightness
+    name: Sleep Brightness Plugged In
+    icon: mdi:brightness-5
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    initial_value: ${plugged_sleep_brightness_default}
     restore_value: true
     optimistic: true
     set_action:
@@ -476,6 +496,12 @@ script:
           if (id(display_off) || id(idle_sleeping)) { id(display_backlight).turn_off().perform(); return; }
           float pct = id(awake_brightness).state;
           if (!id(loading_shown) && (id(page) == 0 || (id(page) == 9 && id(bright_step) == 1))) pct = id(sleep_brightness).state;
+          // Battery fitted and on external power: the Sleep screen uses its own
+          // (brighter) setting. Not while editing the Sleep brightness.
+          if (!id(loading_shown) && id(page) == 0 && id(on_usb) && !id(battery_absent)) {
+            const float pl = id(plugged_sleep_brightness).state;
+            if (!std::isnan(pl)) pct = pl;
+          }
           if (std::isnan(pct)) pct = 100;
           if (pct <= 0) { id(display_backlight).turn_off().perform(); return; }
           auto call = id(display_backlight).turn_on();
@@ -1216,6 +1242,11 @@ interval:
             id(display_off) = true;
             knob_wifi_power_save(true);
             id(apply_backlight)->execute();
+          }
+          // Plugged in / unplugged: the Sleep screen changes brightness.
+          {
+            const bool pl = id(on_usb) && !id(battery_absent);
+            if (pl != id(bl_plugged)) { id(bl_plugged) = pl; id(apply_backlight)->execute(); }
           }
           const uint32_t idle = (now - id(last_activity_ms)) / 1000;
           // Battery: hand over to the board's idle-sleep (Dial: light sleep,
