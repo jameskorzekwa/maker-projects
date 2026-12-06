@@ -984,7 +984,7 @@ script:
             lv_obj_set_style_text_color(stexts[i], lv_color_hex(fp_on ? ORANGE : SUB), 0);
           }
 
-          // ---- Battery (boards with a fuel gauge): icon + % at the top of Main ----
+          // ---- Battery (boards with a fuel gauge): icon + % at the bottom of Main ----
           {
             const float b = id(battery_pct);
             if (std::isnan(b) || id(battery_absent)) lv_obj_add_flag(id(main_batt), LV_OBJ_FLAG_HIDDEN);
@@ -1029,7 +1029,8 @@ script:
           if (connecting) lv_label_set_text(id(main_info), "${txt_connecting}");
           else if (conn_issue) lv_label_set_text(id(main_info), "${txt_conn_failed}");
           else if (!fp_known) lv_label_set_text(id(main_info), "${txt_fp_offline}");
-          if (show_msg) { lv_obj_remove_flag(id(main_info), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(main_stats), LV_OBJ_FLAG_HIDDEN); }
+          // The message line sits at the bottom, where the battery is: hide the battery under it.
+          if (show_msg) { lv_obj_remove_flag(id(main_info), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(main_stats), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(main_batt), LV_OBJ_FLAG_HIDDEN); }
           else { lv_obj_add_flag(id(main_info), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(main_stats), LV_OBJ_FLAG_HIDDEN); }
           snprintf(buf, sizeof(buf), "%d", id(fan_target));
           lv_label_set_text(id(stat_fan_value), id(fan_target) > 0 ? buf : "");   // no "0": the slashed icon says it

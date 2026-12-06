@@ -219,7 +219,7 @@ lvgl:
         - obj:
             id: main_batt
             align: CENTER
-            y: -162
+            y: 138
             width: SIZE_CONTENT
             height: SIZE_CONTENT
             bg_opa: TRANSP
@@ -307,7 +307,7 @@ lvgl:
         - obj:
             id: main_stats
             align: CENTER
-            y: 138
+            y: -162
             width: SIZE_CONTENT
             height: SIZE_CONTENT
             bg_opa: TRANSP
