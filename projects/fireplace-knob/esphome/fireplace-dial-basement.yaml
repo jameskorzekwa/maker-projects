@@ -1,0 +1,23 @@
+# Basement fireplace dial: M5Stack Dial v1.1 (1.28" 240x240).
+# Behaviour: fireplace-knob/common.yaml; board: hw-m5dial.yaml; UI: ui-240.yaml.
+# Basement = ESP32 X0A controller (proflame-bench.yaml, "Basement Fireplace").
+# Was the living-room dial (fireplace-dial-living-room) until 2026-12-12, when
+# the living-room and basement controls were swapped.
+
+substitutions:
+  device_name: fireplace-dial-basement
+  friendly_name: Basement Fireplace Dial
+  fireplace_name: Basement
+  fireplace_switch: switch.basement_fireplace_fireplace
+  climate_entity: climate.basement_fireplace_thermostat
+  flame_number: number.basement_fireplace_flame_height
+  fan_number: number.basement_fireplace_fan_speed
+  light_switch: switch.basement_fireplace_light
+  temp_step: "1.0"
+  temp_format: "%.0f"
+  rotation_sign: "-1"       # Dial encoder counts the opposite way
+
+packages:
+  common: !include fireplace-knob/common.yaml
+  hardware: !include fireplace-knob/hw-m5dial.yaml
+  ui: !include fireplace-knob/ui-240.yaml
