@@ -92,9 +92,9 @@ component, and this interface does not use touch.
 | `esphome/fireplace-knob/common.yaml` + `knob_helpers.h` | Behaviour, HA entities, state and the render script (board-independent). All entities are substitutions. |
 | `esphome/fireplace-knob/hw-crowpanel21.yaml` / `hw-m5dial.yaml` | Board packages: pins, display driver, encoder and button (call `button_down`/`button_up`). |
 | `esphome/fireplace-knob/ui-480.yaml` / `ui-240.yaml` | Fonts and LVGL pages for 480×480 (CrowPanel 2.1") and 240×240 (M5Stack Dial). Same widget ids. |
-| `esphome/fireplace-dial-living-room.yaml` | Living room on the **M5Stack Dial v1.1** (same entities as the CrowPanel knob). |
-| `esphome/fireplace-knob-living-room.yaml` | Living room: `proflame_connect_wifi` entities (`switch.living_room_fireplace`, `climate.living_room_fireplace_mode`, `number.living_room_fireplace_flame_height`, `number.living_room_fireplace_fan_speed`, `switch.living_room_fireplace_light`). |
-| `esphome/fireplace-knob-basement.yaml` | Basement: ESP32 X0A controller entities (`*.basement_fireplace_*`), 1° steps, CrowPanel 1.46. |
+| `esphome/fireplace-knob-living-room.yaml` | Living room on the **CrowPanel 1.46"**: `proflame_connect_wifi` entities (`switch.living_room_fireplace`, `climate.living_room_fireplace_mode`, `number.living_room_fireplace_flame_height`, `number.living_room_fireplace_fan_speed`, `switch.living_room_fireplace_light`). |
+| `esphome/fireplace-dial-basement.yaml` | Basement on the **M5Stack Dial v1.1**: ESP32 X0A controller entities (`*.basement_fireplace_*`), 1° steps. |
+| `esphome/fireplace-knob-spare.yaml` | The original CrowPanel 2.1", offline since 2026-11-08 (living room entities). |
 
 `base.yaml` sits in a subdirectory so the Device Builder does not list it as a
 device. Credentials come from Device Builder `secrets.yaml`:
@@ -111,7 +111,7 @@ clockwise turns the value down.
 The board has no ESPHome firmware when it arrives, so the first flash must be
 over USB.
 
-1. In the ESPHome Device Builder, open **fireplace-knob-living-room** and
+1. In the ESPHome Device Builder, open **fireplace-knob-spare** (CrowPanel 2.1") and
    choose **Install → Manual download → Factory format**. Alternatively, use the
    prebuilt `.factory.bin`.
 2. Connect the CrowPanel to a computer by USB-C. Open
@@ -153,6 +153,7 @@ over USB.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-12 | Living room and basement controls swapped: the CrowPanel 1.46" (was `fireplace-knob-basement`) now runs the living room as `fireplace-knob-living-room`, and the M5Stack Dial (was `fireplace-dial-living-room`) runs the basement as `fireplace-dial-basement`. The unused CrowPanel 2.1" config gave up its name and became `fireplace-knob-spare`. Entries below use the old names. |
 | 2026-11-07 | Initial firmware for the living-room fireplace, flashed over USB and adopted in HA ("Allow actions" enabled). |
 | 2026-12-06 | Turning the fireplace on or off from the knob shows a spinner in place of the flame icon and "Turning on" / "Turning off" in the status row until the fireplace reports the new state (or 45 s pass). |
 | 2026-12-06 | Dial battery detection: a full cell on USB was reported as "no battery". The INA219 reading pins at its range limit while the charger is finished (from 4.20 V until it restarts near 4.09 V), and the firmware took any pinned reading for an unplugged cell. A pinned reading now counts as "no current"; only an unsteady voltage (> 50 mV over 6 s) means no cell. |
